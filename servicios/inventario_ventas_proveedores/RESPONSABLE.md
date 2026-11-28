@@ -1,0 +1,1 @@
+Responsable: Miguel Ángel (back end). Servicio REST de inventario, ventas de contado y proveedores, en Python o Java (a elegir), puerto 5002. Dependencias: requirements.txt (Python) y pom.xml (Java); al elegir el lenguaje, borrar el archivo de la opción que no se use.

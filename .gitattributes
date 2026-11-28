@@ -1,0 +1,2 @@
+# Los scripts de Mac/Linux deben tener finales de línea LF para poder ejecutarse.
+*.sh text eol=lf

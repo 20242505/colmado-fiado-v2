@@ -1,0 +1,32 @@
+# --- Secretos: la conexión real a la base de datos ---
+.env
+!.env.example
+
+# --- .NET (C#) ---
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+
+# --- Python ---
+__pycache__/
+venv/
+.venv/
+
+# --- Java (Maven) ---
+target/
+
+# --- Node (por si alguna herramienta lo crea) ---
+node_modules/
+
+# --- Editores ---
+.idea/
+
+# --- Archivos temporales del sistema operativo ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.swp
+*~
