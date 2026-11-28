@@ -62,8 +62,8 @@ fi
 
 # La clave va por variable de entorno (SQLCMDPASSWORD), no en la línea de comandos.
 export SQLCMDPASSWORD="$CLAVE"
-# -b: detenerse ante el primer error   -I: identificadores entre comillas   -f 65001: archivos en UTF-8
-COMUNES=(-S "$SERVIDOR" -U "$USUARIO" -b -I -f 65001)
+# -b: detenerse ante el primer error   -I: identificadores entre comillas
+COMUNES=(-S "$SERVIDOR" -U "$USUARIO" -b -I)
 case "$NOMBRE_SERVIDOR" in
     localhost|127.0.0.1|.|"(local)")
         COMUNES+=(-C)   # SQL Server local (Docker): confiar en su certificado autofirmado

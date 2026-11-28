@@ -1,7 +1,7 @@
 # Modelo de datos — Sistema para colmados
 
 Responsable: Eddian Hernández.
-Fuente de verdad: [`db/schema.sql`](../db/schema.sql). Base de datos: SQL Server (Azure SQL en la nube), una sola compartida por todos los servicios. Fechas con hora guardadas en UTC.
+Fuente de verdad: [`db/schema.sql`](../db/schema.sql). Base de datos: SQL Server 2022 (en Docker), una sola para todos los servicios. Fechas con hora guardadas en UTC.
 
 ## 1. Diagrama entidad-relación
 

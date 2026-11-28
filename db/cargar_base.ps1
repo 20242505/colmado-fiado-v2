@@ -67,8 +67,8 @@ if ($respuesta -cne 'SI') {
 
 # La clave va por variable de entorno (SQLCMDPASSWORD), no en la línea de comandos.
 $env:SQLCMDPASSWORD = $clave
-# -b: detenerse ante el primer error   -I: identificadores entre comillas   -f 65001: archivos en UTF-8
-$comunes = @('-S', $servidor, '-U', $usuario, '-b', '-I', '-f', '65001')
+# -b: detenerse ante el primer error   -I: identificadores entre comillas
+$comunes = @('-S', $servidor, '-U', $usuario, '-b', '-I')
 if ($esLocal) { $comunes += '-C' }   # SQL Server local (Docker): confiar en su certificado autofirmado
 
 try {

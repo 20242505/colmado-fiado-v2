@@ -1,6 +1,6 @@
 # Guía del equipo
 
-Cómo trabajamos los cuatro al mismo tiempo: repositorio privado en GitHub, base de datos SQL Server compartida en la nube (Azure SQL) y Live Share para programar juntos.
+Cómo trabajamos los cuatro al mismo tiempo: repositorio privado en GitHub, base de datos SQL Server en Docker (compartida por Live Share) y Live Share para programar juntos.
 
 Antes de empezar, cada uno instala lo de la sección **Requisitos e instalación** del [README](../README.md).
 
@@ -50,65 +50,51 @@ Cada compañero, una sola vez:
    git config --global user.email "su_correo_de_github@ejemplo.com"
    ```
 
-## 3. Crear la base de datos en la nube (Azure SQL) y cargarla
+## 3. Base de datos: SQL Server en Docker + Live Share
 
-Lo hace **una sola persona** (Eddian). Se usa la **oferta gratis de Azure SQL Database**.
+No hay base en la nube. Cada uno tiene **SQL Server 2022 en Docker** en su computadora, y cuando trabajamos juntos **Eddian comparte su base por Live Share** para que todos vean los mismos datos en vivo.
 
-**3.1 Cuenta de Azure**
+| Situación | Qué base usa cada uno |
+|---|---|
+| Trabajas solo | Tu propio SQL Server en Docker, con los datos de ejemplo. |
+| Sesión de Live Share con Eddian | La base de Eddian, por el puerto 1433 que él comparte. Todos ven y cambian los mismos datos. |
 
-1. Entrar a https://azure.microsoft.com/free/students/ y activar **Azure for Students** con el correo del ITLA (no pide tarjeta). Si no funciona, la cuenta gratis normal también sirve, pero pide tarjeta.
+La conexión (`DATABASE_URL` en `.env`) es **la misma en los dos casos**: `Server=localhost,1433;...`. Live Share hace que el `localhost,1433` del invitado llegue a la computadora de Eddian.
 
-**3.2 Crear la base**
+**3.1 Instalar y levantar SQL Server (cada uno, una sola vez)**
 
-2. Entrar a https://portal.azure.com, buscar **SQL databases** y clic en **+ Create** (Crear).
-3. Si aparece el aviso **«Want to try Azure SQL Database for free?»**, clic en **Apply offer** (Aplicar oferta). Así la base no cuesta nada.
-4. Pestaña **Basics**:
-   - **Resource group:** *Create new* → `colmado-rg`.
-   - **Database name:** `colmado`.
-   - **Server:** *Create new*:
-     - **Server name:** un nombre único, por ejemplo `colmado-equipo-itla` (quedará `colmado-equipo-itla.database.windows.net`).
-     - **Location:** *East US 2* (o la más cercana que ofrezca).
-     - **Authentication method:** *Use SQL authentication*. Escribir un **usuario administrador** (por ejemplo `colmadoadmin`) y una **contraseña fuerte**. Guardarla en un lugar seguro: Azure no la vuelve a mostrar.
-   - **Behavior when free limit reached:** *Auto-pause the database until next month* (así nunca cobra).
-5. Pestaña **Networking**:
-   - **Connectivity method:** *Public endpoint*.
-   - **Add current client IP address:** *Yes* (permite tu propia computadora).
-6. Clic en **Review + create** y luego **Create**. Tarda unos minutos.
+1. Instalar **Docker Desktop** (https://www.docker.com/products/docker-desktop/) y abrirlo. Esperar a que diga *Engine running*.
+2. En la raíz del repositorio:
+   ```powershell
+   docker compose up -d
+   ```
+   La primera vez descarga SQL Server (~1.5 GB) y tarda unos minutos. Después arranca en segundos.
+3. Crear el `.env` (ya trae la conexión local):
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+4. Cargar las tablas y los datos de ejemplo (necesita `sqlcmd`):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File db\cargar_base.ps1
+   ```
+   Mac/Linux: `bash db/cargar_base.sh`. Pide escribir `SI`, crea la base `colmado`, ejecuta `schema.sql` y `seed.sql`, y al final muestra `3915.00`.
 
-**3.3 Permitir a los compañeros (firewall)**
+Cada día, antes de trabajar: abrir Docker Desktop. El contenedor `colmado_sqlserver` vuelve a arrancar solo; si no, `docker compose up -d`. Los datos se guardan aunque apagues la computadora.
 
-Azure solo deja entrar a las IP autorizadas. Cada compañero que vaya a **correr un servicio** necesita su IP en la lista (quien solo ve por Live Share no la necesita).
+**3.2 Trabajar juntos con la base de Eddian (Live Share)**
 
-7. Cada compañero busca su IP pública en https://www.whatismyip.com y te la envía. (También aparece en el error `Client with IP address 'X.X.X.X' is not allowed`).
-8. En el portal: abrir el **servidor** SQL (no la base) → **Security → Networking** → **Firewall rules** → **+ Add a firewall rule**. Nombre (por ejemplo `miguel`), **Start IP** y **End IP** iguales a la IP del compañero. Clic en **Save**.
-9. Si el internet de alguien cambia de IP (pasa con muchas compañías de internet al reiniciar el módem), hay que actualizar su regla.
+5. Eddian abre Docker Desktop, inicia Live Share y en **Shared Servers → Share Server…** comparte el puerto **1433** (además de 5001 y 5500 si hace falta; ver paso 5).
+6. Cada invitado, **antes** de unirse, apaga su propio SQL Server para liberar su puerto 1433:
+   ```powershell
+   docker compose stop
+   ```
+   Si no lo apaga, Live Share le asigna otro puerto (lo muestra en la lista de servidores compartidos) y habría que cambiar `1433` en su `.env`.
+7. El invitado se une a la sesión y corre su servicio (por ejemplo el de Miguel en el 5002) con el mismo `.env`: ahora usa la base de Eddian.
+8. Al terminar la sesión, el invitado vuelve a su base con `docker compose up -d`.
 
-**3.4 Copiar la cadena de conexión**
+> Los datos compartidos existen solo en la computadora de Eddian. Si Eddian no está conectado, cada uno trabaja con su copia local, y lo que cambie ahí **no** llega a la base de Eddian. Los cambios de estructura (tablas) siempre se hacen en `db/schema.sql` y se suben a git, para que todos recarguen igual.
 
-10. Abrir la **base** `colmado` → **Settings → Connection strings** → pestaña **ADO.NET (SQL authentication)**. Copiar la cadena. Tiene esta forma:
-    ```
-    Server=tcp:colmado-equipo-itla.database.windows.net,1433;Initial Catalog=colmado;Persist Security Info=False;User ID=colmadoadmin;Password={your_password};MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;
-    ```
-11. Reemplazar `{your_password}` por la contraseña real (sin las llaves `{ }`).
-12. Guardar esa cadena en el archivo `.env` (paso 4 de esta guía). **No** pegarla en ningún archivo del repositorio.
-
-**3.5 Cargar el esquema y los datos de ejemplo**
-
-13. Con el script (necesita `sqlcmd` instalado). Desde la raíz del repositorio:
-   - Windows:
-     ```powershell
-     powershell -ExecutionPolicy Bypass -File db\cargar_base.ps1
-     ```
-   - Mac/Linux:
-     ```bash
-     bash db/cargar_base.sh
-     ```
-   El script pide escribir `SI`, ejecuta `schema.sql` y luego `seed.sql`, y al final muestra `3915.00` (el total fiado en la calle del seed).
-14. Pasar la cadena a los compañeros **por mensaje privado** (WhatsApp, por ejemplo), nunca por el repositorio ni por un chat público.
-
-> Para un proyecto de clase, los cuatro usan el mismo usuario administrador. Si se filtra la contraseña, cámbiala en el **servidor** → **Reset password** y pasa la cadena nueva.
->
-> Para ver las tablas desde VS Code: extensión **SQL Server (mssql)** → **Add Connection** → pegar la misma cadena.
+> Para ver las tablas desde VS Code: extensión **SQL Server (mssql)** → **Add Connection** → pegar la misma cadena de `.env`.
 
 ## 4. Definir la variable `DATABASE_URL`
 
@@ -127,11 +113,11 @@ Los servicios leen la conexión de la variable de entorno `DATABASE_URL`. Hay tr
 
 - Windows (PowerShell):
   ```powershell
-  $env:DATABASE_URL = "Server=tcp:SERVIDOR.database.windows.net,1433;Initial Catalog=colmado;User ID=USUARIO;Password=CLAVE;Encrypt=True;"
+  $env:DATABASE_URL = "Server=localhost,1433;Initial Catalog=colmado;User ID=sa;Password=Colmado_Local_2026;TrustServerCertificate=True;"
   ```
 - Mac/Linux:
   ```bash
-  export DATABASE_URL="Server=tcp:SERVIDOR.database.windows.net,1433;Initial Catalog=colmado;User ID=USUARIO;Password=CLAVE;Encrypt=True;"
+  export DATABASE_URL="Server=localhost,1433;Initial Catalog=colmado;User ID=sa;Password=Colmado_Local_2026;TrustServerCertificate=True;"
   ```
 Se pierde al cerrar la terminal.
 
@@ -139,7 +125,7 @@ Se pierde al cerrar la terminal.
 
 - Windows (luego cerrar y abrir VS Code y las terminales):
   ```powershell
-  [Environment]::SetEnvironmentVariable("DATABASE_URL", "Server=tcp:SERVIDOR.database.windows.net,1433;Initial Catalog=colmado;User ID=USUARIO;Password=CLAVE;Encrypt=True;", "User")
+  [Environment]::SetEnvironmentVariable("DATABASE_URL", "Server=localhost,1433;Initial Catalog=colmado;User ID=sa;Password=Colmado_Local_2026;TrustServerCertificate=True;", "User")
   ```
 - Mac (zsh): agregar la línea `export DATABASE_URL="..."` al final de `~/.zshrc` y abrir una terminal nueva.
 
@@ -157,7 +143,7 @@ Comprobar que quedó definida:
 4. Correr lo que se quiere mostrar:
    - Servicio de fiado: `dotnet run --project Fiado.Api --launch-profile http` (desde `servicios/fiado/`).
    - Front end: clic derecho en un `.html` de `front/` → **Open with Live Server**.
-5. Compartir los puertos: en la vista **Live Share**, sección **Shared Servers**, clic en **Share Server…** y escribir `5001` (fiado). Repetir con `5500` (front). Para los otros servicios: `5002` y `5003`.
+5. Compartir los puertos: en la vista **Live Share**, sección **Shared Servers**, clic en **Share Server…** y escribir `1433` (base de datos). Repetir con `5001` (fiado) y `5500` (front). Para los otros servicios: `5002` y `5003`.
 6. Al terminar, clic en **Stop collaboration session**.
 
 **El invitado:**
@@ -208,17 +194,17 @@ Comprobar que quedó definida:
 
 ## 7. Reglas de oro
 
-1. **Nunca subir contraseñas ni el archivo `.env`.** La conexión real solo va en tu `.env` local. Si por error se sube, avisar de inmediato: hay que cambiar la contraseña en Azure (servidor SQL → **Reset password**).
+1. **Nunca subir contraseñas ni el archivo `.env`.** La conexión real solo va en tu `.env` local. Hoy solo contiene la clave de desarrollo de Docker, pero si algún día se usa una base en la nube, su contraseña real tampoco puede llegar a GitHub.
 2. **No recargar el seed sin avisar al grupo.** `cargar_base` borra todo y reemplaza los datos que todos están usando.
 3. **Avisar en el grupo cuando cambie el esquema de la base** (`db/schema.sql`). Los cambios al esquema los hace Eddian, actualizando también `docs/modelo_datos.md`.
 4. Editar solo tu carpeta; si necesitas algo en un archivo ajeno, pídeselo a su dueño.
 5. `git pull` antes de empezar y `git pull --rebase` antes de `git push`.
 
-## 8. Aviso sobre la base gratis
+## 8. Aviso sobre la base compartida
 
-En la oferta gratis de Azure SQL, la base **se pausa sola cuando nadie la usa** por un rato. La primera conexión después de eso puede tardar **hasta un minuto** (a veces la primera petición falla con `Database ... is not currently available` y la siguiente funciona). Es normal: el servicio de fiado reintenta solo; si usas otra herramienta, espera y repite.
+La base compartida vive en la computadora de Eddian: **solo está disponible mientras él tenga Docker Desktop abierto y la sesión de Live Share activa**. Si se desconecta, los servicios de los invitados empiezan a fallar con `A network-related or instance-specific error`: hay que esperar a que vuelva o pasar a la base local (`docker compose up -d`).
 
-La oferta gratis incluye un límite de uso al mes. Si se llega al límite, la base se pausa hasta el mes siguiente (por eso se eligió *Auto-pause* al crearla): no cobra, pero deja de responder. Se puede ver el consumo en la página de la base, en **Overview**.
+La primera vez que se levanta SQL Server en Docker tarda unos 20 segundos en aceptar conexiones; si el script o el servicio fallan justo después de `docker compose up -d`, espera y repite.
 
 ---
 

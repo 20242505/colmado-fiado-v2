@@ -51,7 +51,7 @@ colmado-fiado/
 │   ├── cargar_base.ps1             Carga schema + seed en la base de DATABASE_URL (Windows)
 │   └── cargar_base.sh              Lo mismo para Mac/Linux
 ├── docs/
-│   ├── guia_equipo.md              GitHub, Azure SQL, DATABASE_URL, Live Share y flujo de git (Eddian)
+│   ├── guia_equipo.md              GitHub, SQL Server en Docker, DATABASE_URL, Live Share y flujo de git (Eddian)
 │   ├── modelo_datos.md             Diagrama ER (Mermaid) + diccionario de datos (Eddian)
 │   ├── casos_de_uso_fiado.md       6 casos de uso de fiado (Eddian)
 │   ├── reglas_fiado.md             Reglas de negocio y decisiones (Eddian)
@@ -89,17 +89,16 @@ colmado-fiado/
  │ C# :5001        │  │ proveedores :5002 (Py o Java) │  │ usuarios :5003       │
  └────────┬────────┘  └───────────────┬───────────────┘  └──────────┬───────────┘
           └───────────────────────────┼─────────────────────────────┘
-                                      ▼  DATABASE_URL (conexión cifrada)
-                     SQL Server en la nube (Azure SQL), una sola base para todo el equipo
+                                      ▼  DATABASE_URL
+                     SQL Server 2022 en Docker (puerto 1433); en equipo se comparte por Live Share
                      esquema: db/schema.sql
 ```
 
-- **Una sola base SQL Server en la nube (Azure SQL Database, oferta gratis), compartida.** Todos ven los mismos datos en vivo. Todas las tablas están en `db/schema.sql`. Ningún servicio crea tablas por su cuenta; si alguien necesita un cambio, se pide a Eddian y se actualiza `schema.sql` y `docs/modelo_datos.md`.
-- **La conexión nunca va en el código:** cada servicio la lee de la variable de entorno `DATABASE_URL` (o del archivo `.env`, que git no sube). Contiene la cadena **ADO.NET** que da Azure (`Server=tcp:...;Initial Catalog=...;User ID=...;Password=...;Encrypt=True;`). C# la usa tal cual; los servicios en Python (pyodbc) o Java (JDBC) deben armar su propia cadena con esos mismos datos.
+- **SQL Server 2022 en Docker.** Cada uno tiene el suyo para trabajar solo; cuando trabajan juntos, Eddian comparte su puerto **1433** por Live Share y todos usan la misma base, con los mismos datos en vivo. Todas las tablas están en `db/schema.sql`. Ningún servicio crea tablas por su cuenta; si alguien necesita un cambio, se pide a Eddian y se actualiza `schema.sql` y `docs/modelo_datos.md`.
+- **La conexión nunca va en el código:** cada servicio la lee de la variable de entorno `DATABASE_URL` (o del archivo `.env`, que git no sube). Contiene una cadena **ADO.NET** (`Server=localhost,1433;Initial Catalog=colmado;User ID=sa;Password=...;TrustServerCertificate=True;`). C# la usa tal cual; los servicios en Python (pyodbc) o Java (JDBC) deben armar su propia cadena con esos mismos datos.
 - **Un servicio REST por módulo**, cada uno en su carpeta, en su lenguaje y en su puerto fijo.
 - **Front en HTML y CSS** (sin frameworks) que consume las APIs.
 - **Pendiente de decidir por el equipo:** cómo conectar las páginas con las APIs. Opciones: (a) **formularios HTML** que envían directo al servicio (simple, pero los formularios solo hacen GET/POST y la respuesta es JSON, no una página), o (b) **un poco de JavaScript** (`fetch`) para enviar y mostrar los datos. No está implementado todavía.
-- **Sin internet:** `docker-compose.yml` levanta un SQL Server local; luego se carga con el mismo script (ver más abajo).
 
 ## Requisitos e instalación
 
@@ -114,7 +113,7 @@ colmado-fiado/
 | JDK + Maven | Servicio en Java (si se elige) | Miguel / responsable de cierre | JDK 17, Maven 3.9 | `java -version` y `mvn -version` |
 | `sqlcmd` (cliente de SQL Server) | Cargar la base con el script y consultarla | Quien cargue la base (al menos Eddian) | 1.8 (la versión nueva, «go-sqlcmd») | `sqlcmd --version` |
 | ODBC Driver 18 for SQL Server | Que Python (pyodbc) se conecte a SQL Server | Solo si el servicio se hace en Python | 18 | Windows: aparece en «Orígenes de datos ODBC» → Controladores |
-| Docker Desktop | **Opcional:** SQL Server local sin internet | Opcional | 24 | `docker --version` |
+| Docker Desktop | Correr SQL Server 2022 (la base de datos) | Todos los que corran un servicio (al menos Eddian) | 4.30 | `docker --version` |
 
 Descargas:
 - Git: https://git-scm.com/downloads
@@ -124,7 +123,6 @@ Descargas:
 - JDK 17 (Temurin): https://adoptium.net/ y Maven: https://maven.apache.org/download.cgi
 - `sqlcmd`: en Windows `winget install sqlcmd` (luego abrir otra terminal); en Mac `brew install sqlcmd`. Más info: https://learn.microsoft.com/sql/tools/sqlcmd/go-sqlcmd-utility
 - ODBC Driver 18 (solo Python): https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server
-- Cuenta de Azure para la base (solo quien la crea): https://azure.microsoft.com/free/students/ (con correo de estudiante, sin tarjeta)
 - Docker Desktop: https://www.docker.com/products/docker-desktop/
 
 ### Extensiones de VS Code
@@ -136,7 +134,7 @@ Descargas:
 | **C# Dev Kit** (Microsoft) | Trabajar con el servicio de fiado |
 | **Python** (Microsoft) | Si el servicio se hace en Python |
 | **Extension Pack for Java** (Microsoft) | Si el servicio se hace en Java |
-| **SQL Server (mssql)** (Microsoft) | Opcional: ver tablas y hacer consultas a Azure SQL desde VS Code |
+| **SQL Server (mssql)** (Microsoft) | Opcional: ver tablas y hacer consultas a SQL Server desde VS Code |
 
 ### Verificar la instalación
 
@@ -214,23 +212,28 @@ mvn install
 
 Para ver todo funcionando en tu computadora:
 
-1. **Definir `DATABASE_URL`.** Copia `.env.example` como `.env` en la raíz y pega la cadena de conexión real de Azure (te la pasa Eddian por privado, **nunca** por el repositorio):
+1. **Levantar SQL Server** (con Docker Desktop abierto), desde la raíz:
+   ```powershell
+   docker compose up -d
+   ```
+   La primera vez descarga ~1.5 GB. SQL Server tarda unos 20 segundos en aceptar conexiones.
+2. **Definir `DATABASE_URL`.** Copia `.env.example` como `.env` en la raíz (ya trae la conexión local):
    ```powershell
    Copy-Item .env.example .env
    ```
-   Luego edita `.env`. Otras formas de definirla: [docs/guia_equipo.md](docs/guia_equipo.md), paso 4. Además, tu IP pública debe estar permitida en el firewall de Azure (guía, paso 3).
-2. **Cargar la base (solo la primera vez, y solo una persona, avisando al grupo).** Desde la raíz:
+   Otras formas de definirla: [docs/guia_equipo.md](docs/guia_equipo.md), paso 4.
+3. **Cargar la base (la primera vez, o para volver a los datos de ejemplo).** Desde la raíz:
    ```powershell
    powershell -ExecutionPolicy Bypass -File db\cargar_base.ps1
    ```
-   En Mac/Linux: `bash db/cargar_base.sh`. Pide escribir `SI` porque borra y reemplaza los datos de todos. Al final debe mostrar `3915.00`.
-3. **Correr el servicio de fiado** desde `servicios/fiado/`:
+   En Mac/Linux: `bash db/cargar_base.sh`. Pide escribir `SI` porque borra y reemplaza los datos. Al final debe mostrar `3915.00`.
+4. **Correr el servicio de fiado** desde `servicios/fiado/`:
    ```powershell
    dotnet run --project Fiado.Api --launch-profile http
    ```
    Abre `http://localhost:5001/swagger` y prueba `GET /api/clientes`. Debe listar los 10 clientes del seed.
-4. **Abrir el front end:** en VS Code, abre la carpeta `colmado-fiado`, clic derecho sobre `front/clientes.html` → **Open with Live Server**. Se abre en `http://localhost:5500/front/clientes.html` (o `127.0.0.1:5500`, que también está permitido en CORS).
-5. **Compartir por Live Share:** el anfitrión inicia Live Share, abre la vista **Live Share → Shared Servers → Share server** y comparte el puerto **5001** (fiado) y el **5500** (front). Los invitados abren en su navegador `http://localhost:5001/swagger` y `http://localhost:5500/...` como si corrieran en su propia computadora. Detalle en [docs/guia_equipo.md](docs/guia_equipo.md), paso 5.
+5. **Abrir el front end:** en VS Code, abre la carpeta `colmado-fiado`, clic derecho sobre `front/clientes.html` → **Open with Live Server**. Se abre en `http://localhost:5500/front/clientes.html` (o `127.0.0.1:5500`, que también está permitido en CORS).
+6. **Compartir por Live Share:** el anfitrión (Eddian) inicia Live Share, abre **Live Share → Shared Servers → Share Server…** y comparte el puerto **1433** (base de datos), el **5001** (fiado) y el **5500** (front). Los invitados apagan antes su propio SQL Server (`docker compose stop`) y luego usan `localhost:1433`, `http://localhost:5001/swagger` y `http://localhost:5500/...` como si corrieran en su propia computadora. Detalle en [docs/guia_equipo.md](docs/guia_equipo.md), pasos 3.2 y 5.
 
 **Pruebas del servicio de fiado** (no necesitan base de datos, usan una en memoria). Desde `servicios/fiado/`:
 
@@ -238,19 +241,7 @@ Para ver todo funcionando en tu computadora:
 dotnet test
 ```
 
-### Opción sin internet (Docker)
-
-```powershell
-docker compose up -d
-```
-
-Luego, en `.env`, usa la línea local que trae comentada `.env.example` (`Server=localhost,1433;...`) y carga la base con el mismo script (crea la base `colmado` si no existe):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File db\cargar_base.ps1
-```
-
-Para borrar todo: `docker compose down -v`. SQL Server tarda unos 20 segundos en arrancar la primera vez.
+Para borrar la base de tu computadora por completo: `docker compose down -v` (luego `docker compose up -d` y cargar de nuevo).
 
 ## Problemas comunes
 
@@ -258,17 +249,17 @@ Para borrar todo: `docker compose down -v`. SQL Server tarda unos 20 segundos en
 |---|---|---|
 | `ERROR AL ARRANCAR EL SERVICIO DE FIADO ... Falta la variable de entorno DATABASE_URL` | No existe `.env` ni la variable | Crea `.env` desde `.env.example`, o define la variable (guía, paso 4). Si la definiste con `$env:` en otra ventana, no aplica: se define por ventana. |
 | `Failed to bind to address http://127.0.0.1:5001: address already in use` | Otro programa (u otra copia del servicio) usa el puerto | Cierra la otra terminal con `Ctrl+C`. En Windows, para ver quién lo usa: `netstat -ano | findstr :5001`. |
-| `Cannot open server '...' requested by the login. Client with IP address 'X.X.X.X' is not allowed to access the server` | Tu IP no está en el firewall de Azure | Pide a Eddian que agregue esa IP (la muestra el mismo error) en Azure → servidor SQL → **Redes** (guía, paso 3). Si tu internet cambia de IP, hay que repetirlo. |
-| Error de cifrado/certificado (`The certificate chain was issued by an authority that is not trusted`, `SSL Provider`) | Se apunta a un SQL Server local sin certificado válido, o la cadena está mal copiada | Usa la cadena ADO.NET tal cual la da Azure. El servicio exige cifrado; solo con `localhost` (Docker) confía en el certificado local. |
-| `Login failed for user` | Usuario o clave mal puestos en `.env` | Copia de nuevo la cadena y reemplaza `{your_password}` por la clave real (sin las llaves). |
-| La primera petición tarda hasta un minuto o da `Database ... is not currently available` | Azure SQL gratis se **pausa** cuando no se usa y tarda en despertar | Espera y repite. El servicio reintenta solo hasta 5 veces y espera hasta 60 segundos. |
+| `A network-related or instance-specific error occurred` / `Login timeout expired` | SQL Server no está corriendo: Docker Desktop cerrado, contenedor detenido, o (en Live Share) Eddian se desconectó | Abre Docker Desktop y ejecuta `docker compose up -d`. Si apenas arrancó, espera 20 segundos. En Live Share, pide a Eddian que comparta de nuevo el puerto 1433. |
+| `Bind for 0.0.0.0:1433 failed: port is already allocated` | Otro SQL Server ya usa el puerto 1433 (por ejemplo uno instalado en Windows) | Detén el otro SQL Server, o cambia en `docker-compose.yml` `"1433:1433"` por `"1434:1433"` y en `.env` `localhost,1434`. |
+| Error de certificado (`The certificate chain was issued by an authority that is not trusted`) | La cadena no apunta a `localhost` y el servidor no tiene certificado válido | Usa la cadena de `.env.example` (`Server=localhost,1433;...`). El servicio solo confía en el certificado de SQL Server cuando es local. |
+| `Login failed for user 'sa'` | Clave distinta a la de `docker-compose.yml`, o la base `colmado` todavía no existe | Copia de nuevo `.env.example` y corre `db\cargar_base.ps1` (crea la base). |
 | En el navegador: `blocked by CORS policy` | La página no se abrió desde Live Server en el puerto 5500 | Abre la página con Live Server (`localhost:5500` o `127.0.0.1:5500`), no haciendo doble clic en el archivo. |
 | `sqlcmd: no se reconoce como comando` | Falta `sqlcmd` o la terminal se abrió antes de instalarlo | `winget install sqlcmd` y abre una terminal nueva. |
 | El script `.ps1` no deja ejecutarse | Política de ejecución de Windows | Ejecútalo con `powershell -ExecutionPolicy Bypass -File db\cargar_base.ps1`. |
 
 ## Trabajo en equipo
 
-Repositorio privado en GitHub, una carpeta por persona, base compartida en Azure SQL y Live Share para programar juntos. Todo el paso a paso (crear el repo, invitar, Azure SQL y su firewall, `DATABASE_URL`, Live Share, flujo de git y reglas de oro) está en **[docs/guia_equipo.md](docs/guia_equipo.md)**.
+Repositorio privado en GitHub, una carpeta por persona, SQL Server en Docker compartido por Live Share para programar juntos. Todo el paso a paso (crear el repo, invitar, SQL Server en Docker, `DATABASE_URL`, Live Share, flujo de git y reglas de oro) está en **[docs/guia_equipo.md](docs/guia_equipo.md)**.
 
 ## Convenciones del equipo
 
