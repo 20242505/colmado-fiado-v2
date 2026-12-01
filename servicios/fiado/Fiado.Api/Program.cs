@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Base de datos SQL Server compartida (en la nube, Azure SQL).
+// 1. Base de datos SQL Server compartida (en Docker, ver docker-compose.yml).
 //    La conexión sale de la variable DATABASE_URL (o del archivo .env).
 //    Si falta, el servicio NO arranca y explica cómo definirla.
 string cadenaConexion;
@@ -26,7 +26,7 @@ catch (InvalidOperationException error)
 }
 builder.Services.AddDbContext<ColmadoContext>(opciones =>
     opciones.UseSqlServer(cadenaConexion,
-        // Reintenta sola si Azure responde "base no disponible" mientras despierta de la pausa.
+        // Reintenta sola si el contenedor de SQL Server aún no acepta conexiones.
         sql => sql.EnableRetryOnFailure(maxRetryCount: 5)));
 
 // 2. Servicios con la lógica de negocio (uno nuevo por cada petición HTTP).
