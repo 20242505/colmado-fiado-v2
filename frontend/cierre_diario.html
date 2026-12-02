@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Resumen y cierre diario de las operaciones del colmado."
+    />
+    <title>Cierre diario · Colmado Fiado</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/cierre_diario.css" />
+  </head>
+  <body>
+    <!-- Responsable: Pedro Eusebio (front end). Pantalla del cierre diario: ventas, gastos, fiado y ganancia. -->
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navegación principal">
+        <a class="brand" href="inventario.html"
+          ><span class="brand-mark"
+            ><svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+            >
+              <path d="M3 10h18M5 10v10h14V10M4 4h16l1 6H3l1-6Z" />
+              <path d="M9 14h6" /></svg></span
+          ><span
+            ><span class="brand-name">Colmado Fiado</span
+            ><span class="brand-caption">Control del negocio</span></span
+          ></a
+        >
+        <p class="nav-label">Operaciones</p>
+        <ul class="nav-list">
+          <li>
+            <span
+              class="nav-link nav-link-pending"
+              role="link"
+              aria-disabled="true"
+              ><svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2Z" />
+                <path d="M9 7h6M9 11h6" /></svg
+              >Caja y ventas <small>Pendiente</small></span
+            >
+          </li>
+          <li>
+            <a class="nav-link" href="inventario.html"
+              ><svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="m21 8-9 5-9-5 9-5 9 5Z" />
+                <path d="m3 8 9 5 9-5v8l-9 5-9-5V8Z" /></svg
+              >Inventario</a
+            >
+          </li>
+          <li>
+            <span
+              class="nav-link nav-link-pending"
+              role="link"
+              aria-disabled="true"
+              ><svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path
+                  d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87"
+                /></svg
+              >Clientes y fiado <small>Pendiente</small></span
+            >
+          </li>
+          <li>
+            <span
+              class="nav-link nav-link-pending"
+              role="link"
+              aria-disabled="true"
+              ><svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="M3 3v18h18M7 16l4-4 3 3 5-7" /></svg
+              >Estados de cuenta <small>Pendiente</small></span
+            >
+          </li>
+        </ul>
+        <p class="nav-label">Administración</p>
+        <ul class="nav-list">
+          <li>
+            <a
+              class="nav-link active"
+              aria-current="page"
+              href="cierre_diario.html"
+              ><svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18M8 15h2M14 15h2" /></svg
+              >Cierre diario</a
+            >
+          </li>
+          <li>
+            <a class="nav-link" href="usuarios.html"
+              ><svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <circle cx="12" cy="9" r="4" />
+                <path d="M5 21a7 7 0 0 1 14 0M19 3v4M17 5h4" /></svg
+              >Usuarios</a
+            >
+          </li>
+        </ul>
+        <div class="sidebar-bottom">
+          <div class="user-card">
+            <span class="avatar" data-session-initials>PE</span
+            ><span class="user-meta"
+              ><span class="user-name" data-session-name>Pedro Eusebio</span
+              ><span class="user-role" data-session-role
+                >Propietario</span
+              ></span
+            ><a
+              class="icon-button ghost"
+              href="login.html"
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+              data-logout
+            >
+              <svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path
+                  d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"
+                />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </aside>
+      <div class="sidebar-overlay" aria-hidden="true"></div>
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-start">
+            <button
+              class="icon-button mobile-menu"
+              type="button"
+              aria-label="Abrir menú"
+              data-menu-toggle
+            >
+              <svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div>
+              <p class="eyebrow">Administración</p>
+              <p class="topbar-title">Cierre diario</p>
+            </div>
+          </div>
+          <div class="topbar-end">
+            <span class="today" data-today></span
+            ><span class="demo-badge" id="dataMode">Datos de demostración</span>
+          </div>
+        </header>
+        <div class="content">
+          <section class="page-heading">
+            <div>
+              <h1>Resumen del día</h1>
+              <p>
+                Revisa los movimientos, cuenta el efectivo y deja el día
+                cuadrado.
+              </p>
+            </div>
+            <div class="button-row">
+              <label class="date-control"
+                ><svg
+                  class="icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <path d="M16 2v4M8 2v4M3 10h18" /></svg
+                ><span class="sr-only">Fecha del cierre</span
+                ><input id="closingDate" type="date" /></label
+              ><button
+                class="btn secondary"
+                type="button"
+                data-modal-open="expenseModal"
+              >
+                <svg
+                  class="icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <path d="M12 5v14M5 12h14" /></svg
+                >Registrar gasto
+              </button>
+            </div>
+          </section>
+          <div class="closing-banner">
+            <div class="closing-banner-icon">
+              <svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </div>
+            <div>
+              <strong id="dayStatus">Día listo para cerrar</strong>
+              <p id="dayStatusText">
+                Los totales están calculados. Confirma el efectivo contado para
+                finalizar.
+              </p>
+            </div>
+            <span class="status-pill warning" id="closingStatus"
+              >Pendiente</span
+            >
+          </div>
+          <section class="kpi-grid" aria-label="Totales del día">
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Ventas totales</span
+                ><span class="kpi-icon"
+                  ><svg
+                    class="icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <path d="M3 3v18h18M7 16l4-4 3 3 5-7" /></svg
+                ></span>
+              </div>
+              <p class="kpi-value" id="totalSales">RD$0</p>
+              <span class="kpi-note"
+                ><b id="salesCount">0</b> ventas registradas</span
+              >
+            </article>
+            <article class="kpi-card kpi-info">
+              <div class="kpi-top">
+                <span class="kpi-label">Efectivo esperado</span
+                ><span class="kpi-icon"
+                  ><svg
+                    class="icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <rect x="2" y="6" width="20" height="13" rx="2" />
+                    <circle cx="12" cy="12.5" r="3" /></svg
+                ></span>
+              </div>
+              <p class="kpi-value" id="expectedCash">RD$0</p>
+              <span class="kpi-note">Contado + abonos − gastos</span>
+            </article>
+            <article class="kpi-card kpi-danger">
+              <div class="kpi-top">
+                <span class="kpi-label">Gastos</span
+                ><span class="kpi-icon"
+                  ><svg
+                    class="icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <path
+                      d="M12 3v18M17 8H9.5a2.5 2.5 0 0 0 0 5H14a2.5 2.5 0 0 1 0 5H6"
+                    /></svg
+                ></span>
+              </div>
+              <p class="kpi-value" id="totalExpenses">RD$0</p>
+              <span class="kpi-note"
+                ><b id="expenseCount">0</b> movimientos de salida</span
+              >
+            </article>
+            <article class="kpi-card kpi-accent-dark">
+              <div class="kpi-top">
+                <span class="kpi-label">Ganancia estimada</span
+                ><span class="kpi-icon"
+                  ><svg
+                    class="icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <path d="m3 17 6-6 4 4 8-9M15 6h6v6" /></svg
+                ></span>
+              </div>
+              <p class="kpi-value" id="profit">RD$0</p>
+              <span class="kpi-note">Ventas − costo − gastos del negocio</span>
+            </article>
+          </section>
+          <div class="closing-grid">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Movimientos del día</h2>
+                  <p class="card-subtitle">
+                    Composición de los totales calculados
+                  </p>
+                </div>
+              </div>
+              <div class="movement-list">
+                <div class="movement-row">
+                  <span class="movement-icon green"
+                    ><svg
+                      class="icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <path d="M4 17 10 11l4 4 6-8" /></svg
+                  ></span>
+                  <div>
+                    <strong>Ventas de contado</strong
+                    ><small>Dinero recibido en caja</small>
+                  </div>
+                  <b id="cashSales">RD$0</b>
+                </div>
+                <div class="movement-row">
+                  <span class="movement-icon blue"
+                    ><svg
+                      class="icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <path d="M3 10h18" /></svg
+                  ></span>
+                  <div>
+                    <strong>Ventas a fiado</strong
+                    ><small>Se suman a cuentas por cobrar</small>
+                  </div>
+                  <b id="creditSales">RD$0</b>
+                </div>
+                <div class="movement-row">
+                  <span class="movement-icon orange"
+                    ><svg
+                      class="icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <path
+                        d="M12 2v20M17 7h-7.5a2.5 2.5 0 0 0 0 5H14a2.5 2.5 0 0 1 0 5H6"
+                      /></svg
+                  ></span>
+                  <div>
+                    <strong>Abonos recibidos</strong
+                    ><small>Pagos a cuentas de fiado</small>
+                  </div>
+                  <b id="payments">RD$0</b>
+                </div>
+                <div class="movement-row">
+                  <span class="movement-icon red"
+                    ><svg
+                      class="icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <path d="M5 12h14M12 5v14" /></svg
+                  ></span>
+                  <div>
+                    <strong>Gastos del día</strong
+                    ><small>Negocio y retiros de casa</small>
+                  </div>
+                  <b id="expenseMovement">− RD$0</b>
+                </div>
+              </div>
+            </section>
+            <section class="card cash-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Cuadre de caja</h2>
+                  <p class="card-subtitle">
+                    Ingresa el dinero que contaste físicamente
+                  </p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="expected-line">
+                  <span>Efectivo esperado</span
+                  ><strong id="expectedCashSecond">RD$0</strong>
+                </div>
+                <div class="field cash-input">
+                  <label class="required" for="countedCash"
+                    >Efectivo contado</label
+                  >
+                  <div class="input-prefix">
+                    <span>RD$</span
+                    ><input
+                      id="countedCash"
+                      type="number"
+                      min="0"
+                      max="9999999999.99"
+                      step="0.01"
+                      required
+                      placeholder="0.00"
+                    />
+                  </div>
+                </div>
+                <div class="difference-box neutral-diff" id="differenceBox">
+                  <span>Diferencia</span><strong id="difference">RD$0.00</strong
+                  ><small id="differenceMessage"
+                    >Ingresa el efectivo contado</small
+                  >
+                </div>
+                <div class="field">
+                  <label for="observations">Observaciones</label
+                  ><textarea
+                    id="observations"
+                    maxlength="250"
+                    placeholder="Notas o incidencias del día…"
+                  ></textarea>
+                </div>
+                <button
+                  class="btn close-day-button"
+                  id="closeDayButton"
+                  type="button"
+                  disabled
+                >
+                  <svg
+                    class="icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <path d="M20 6 9 17l-5-5" /></svg
+                  >Finalizar cierre del día
+                </button>
+              </div>
+            </section>
+          </div>
+          <section class="card expenses-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Gastos registrados</h2>
+                <p class="card-subtitle">
+                  Salidas de dinero incluidas en este cierre
+                </p>
+              </div>
+              <button
+                class="btn small secondary"
+                type="button"
+                data-modal-open="expenseModal"
+              >
+                + Agregar gasto
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Descripción</th>
+                    <th>Tipo</th>
+                    <th>Hora</th>
+                    <th class="text-right">Monto</th>
+                  </tr>
+                </thead>
+                <tbody id="expenseRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div
+      class="modal"
+      id="expenseModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="expenseTitle"
+      aria-hidden="true"
+    >
+      <div class="modal-panel small-modal">
+        <div class="modal-header">
+          <div>
+            <h2 id="expenseTitle">Registrar gasto</h2>
+            <p class="card-subtitle">
+              Esta salida se incluirá en el cierre seleccionado.
+            </p>
+          </div>
+          <button
+            class="icon-button ghost"
+            type="button"
+            aria-label="Cerrar"
+            data-modal-close
+          >
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+            >
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <form id="expenseForm">
+          <div class="modal-body form-grid">
+            <div class="field full">
+              <label class="required" for="expenseDescription"
+                >Descripción</label
+              ><input
+                id="expenseDescription"
+                maxlength="200"
+                placeholder="Ej. Pago de transporte"
+                required
+              />
+            </div>
+            <div class="field">
+              <label class="required" for="expenseType">Tipo</label
+              ><select id="expenseType" required>
+                <option value="negocio">Negocio</option>
+                <option value="casa">Casa</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="required" for="expenseAmount">Monto</label>
+              <div class="input-prefix">
+                <span>RD$</span
+                ><input
+                  id="expenseAmount"
+                  type="number"
+                  min="0.01"
+                  max="9999999999.99"
+                  step="0.01"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn secondary" type="button" data-modal-close>
+              Cancelar</button
+            ><button class="btn" type="submit">Registrar gasto</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="toast-region" aria-live="polite" aria-atomic="true"></div>
+    <template id="expenseRowTemplate">
+      <tr>
+        <td><span class="cell-title" data-field="description"></span></td>
+        <td><span class="tag" data-field="type"></span></td>
+        <td data-field="time"></td>
+        <td class="text-right expense-value" data-field="amount"></td>
+      </tr>
+    </template>
+    <template id="emptyExpenseTemplate">
+      <tr>
+        <td colspan="4">No hay gastos registrados para esta fecha.</td>
+      </tr>
+    </template>
+    <script src="js/app.js"></script>
+    <script src="js/cierre_diario.js"></script>
+  </body>
+</html>

@@ -1,0 +1,75 @@
+/* Responsable: Pedro Eusebio (front end). Estilos de la pantalla inventario.html. */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 13px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.dot.good {
+  background: var(--brand);
+}
+.dot.low {
+  background: #d49127;
+}
+.dot.none {
+  background: var(--danger);
+}
+.product-cell {
+  display: flex;
+  min-width: 240px;
+  align-items: center;
+  gap: 11px;
+}
+.product-avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--brand);
+  background: var(--brand-soft);
+  font-weight: 800;
+}
+.stock-count {
+  display: block;
+  font:
+    800 16px "Manrope",
+    sans-serif;
+}
+.stock-count.low {
+  color: var(--warning);
+}
+.stock-count.out {
+  color: var(--danger);
+}
+.inventory-card {
+  overflow: hidden;
+}
+.inventory-card .icon-button {
+  display: inline-grid;
+}
+@media (max-width: 620px) {
+  .legend {
+    display: none;
+  }
+  .inventory-card {
+    border-radius: 15px;
+  }
+  .page-heading .button-row .secondary {
+    flex: 0 0 auto;
+    padding-inline: 12px;
+  }
+}

@@ -1,4 +1,4 @@
-Responsables: Ian Lara y Pedro Eusebio (front end). HTML + CSS puro, sin frameworks, servido por Live Server en el puerto 5500. Llaman a las APIs con `fetch` sencillo (JSON), apuntando a `http://localhost:5001` (fiado, Eddian), `http://localhost:5002` (inventario/ventas/proveedores, Miguel) y `http://localhost:5003` (cierre/usuarios, por definir). CORS ya está abierto para `localhost:5500` en los tres servicios.
+Responsables: Ian Lara y Pedro Eusebio (front end). El frontend usa HTML, CSS y JavaScript sin frameworks y se sirve con Live Server en el puerto 5500.
 
 ## Guía por pantalla
 
@@ -9,12 +9,18 @@ Responsables: Ian Lara y Pedro Eusebio (front end). HTML + CSS puro, sin framewo
 - Doc a entregar: `docs/diagrama_casos_de_uso.md`.
 
 **Pedro Eusebio**
-- `inventario.html` + `css/inventario.css` — lista de productos/categorías y su stock. Consume el servicio de Miguel (puerto 5002) cuando esté listo.
-- `cierre_diario.html` + `css/cierre_diario.css` — pantalla de cierre diario (ventas, fiado, gastos, efectivo esperado). Consume el servicio de cierre (puerto 5003, responsable por definir).
+- `inventario.html` + `css/inventario.css` — catálogo de productos, categorías, existencias y alertas.
+- `cierre_diario.html` + `css/cierre_diario.css` — resumen de ventas, fiado y gastos, y cuadre de efectivo.
 - `login.html` + `css/login.css` — inicio de sesión.
 - `usuarios.html` + `css/usuarios.css` — gestión de usuarios y permisos.
-- Ambas pantallas (login/usuarios) consumen el servicio de cierre/usuarios (puerto 5003), que todavía no tiene responsable asignado — mientras tanto se puede maquetar con datos de ejemplo fijos en el HTML.
-- Doc a entregar: `docs/casos_de_uso_cierre_y_usuarios.md`.
+
+### Probar las pantallas de Pedro
+
+Abre `frontend/login.html` con Live Server. Puedes entrar directamente en modo demostración o usar el usuario `demo` y la contraseña `colmado-demo`. El menú enlaza a Inventario, Cierre diario y Usuarios. Caja y ventas, Clientes y fiado y Estados de cuenta aparecen como pendientes mientras se terminan sus pantallas.
+
+Los datos son ficticios y los cambios de cada pantalla duran hasta recargarla. Las cuatro pantallas funcionan en el navegador sin llamar a las APIs. La integración se coordinará cuando el equipo de backend confirme que sus APIs están listas.
+
+Cada página conserva su estructura y sus plantillas de filas en el HTML, sus estilos en `css/<pantalla>.css` y su comportamiento en `js/<pantalla>.js`. Las páginas del panel reutilizan `css/base.css` y `js/app.js`.
 
 ## Reglas comunes
 - Nada de frameworks (React, Vue, Bootstrap, etc.) — HTML y CSS planos, JavaScript simple si hace falta para el `fetch`.

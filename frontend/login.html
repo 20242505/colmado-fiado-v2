@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Inicio de sesión de demostración para Colmado Fiado."
+    />
+    <title>Iniciar sesión · Colmado Fiado</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/login.css" />
+  </head>
+  <body class="login-page">
+    <!-- Responsable: Pedro Eusebio (front end). Pantalla de inicio de sesión. -->
+    <main class="login-shell">
+      <section class="login-story" aria-label="Presentación del sistema">
+        <div class="story-glow one"></div>
+        <div class="story-glow two"></div>
+        <a class="brand login-brand" href="login.html"
+          ><span class="brand-mark"
+            ><svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+            >
+              <path d="M3 10h18M5 10v10h14V10M4 4h16l1 6H3l1-6Z" />
+              <path d="M9 14h6" /></svg></span
+          ><span
+            ><span class="brand-name">Colmado Fiado</span
+            ><span class="brand-caption">Control del negocio</span></span
+          ></a
+        >
+        <div class="story-content">
+          <span class="story-kicker">Todo bajo control</span>
+          <h1>Tu colmado, más claro cada día.</h1>
+          <p>
+            Ventas, inventario, fiado y cierres reunidos en una herramienta
+            hecha para trabajar rápido y decidir mejor.
+          </p>
+          <div class="story-points">
+            <span
+              ><svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="M20 6 9 17l-5-5" /></svg
+              >Inventario y reposición al instante</span
+            ><span
+              ><svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="M20 6 9 17l-5-5" /></svg
+              >Control de fiado y cobros</span
+            ><span
+              ><svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="M20 6 9 17l-5-5" /></svg
+              >Cierre de caja sin confusiones</span
+            >
+          </div>
+        </div>
+        <p class="story-footer">Sistema académico · ITLA 2026</p>
+      </section>
+      <section class="login-panel">
+        <div class="login-card">
+          <div class="mobile-brand">
+            <span class="brand-mark"
+              ><svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path
+                  d="M3 10h18M5 10v10h14V10M4 4h16l1 6H3l1-6Z"
+                /></svg></span
+            ><strong>Colmado Fiado</strong>
+          </div>
+          <div class="login-heading">
+            <span class="welcome-icon"
+              ><svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                <path d="m9 12 2 2 4-4" /></svg
+            ></span>
+            <h2>Bienvenido de nuevo</h2>
+            <p>Ingresa tus datos para acceder al sistema.</p>
+          </div>
+          <div class="login-alert" id="loginAlert" role="alert" hidden>
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v4M12 16h.01" /></svg
+            ><span
+              >Las credenciales de demostración son <strong>demo</strong> y
+              <strong>colmado-demo</strong>.</span
+            >
+          </div>
+          <form id="loginForm" method="post">
+            <div class="field">
+              <label class="required" for="username">Usuario</label>
+              <div class="login-input">
+                <svg
+                  class="icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21a8 8 0 0 1 16 0" /></svg
+                ><input
+                  id="username"
+                  name="nombreUsuario"
+                  autocomplete="username"
+                  placeholder="Escribe tu usuario"
+                  required
+                />
+              </div>
+            </div>
+            <div class="field">
+              <div class="password-label">
+                <label class="required" for="password">Contraseña</label>
+              </div>
+              <div class="login-input">
+                <svg
+                  class="icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <rect x="4" y="10" width="16" height="11" rx="2" />
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg
+                ><input
+                  id="password"
+                  name="clave"
+                  type="password"
+                  autocomplete="off"
+                  placeholder="Escribe tu contraseña"
+                  required
+                /><button
+                  class="show-password"
+                  id="togglePassword"
+                  type="button"
+                  aria-label="Mostrar contraseña"
+                >
+                  <svg
+                    class="icon eye-open"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <path
+                      d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"
+                    />
+                    <circle cx="12" cy="12" r="2.5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <label class="remember"
+              ><input id="remember" type="checkbox" /><span
+                >Recordar mi usuario</span
+              ></label
+            >
+            <button class="btn login-submit" id="loginButton" type="submit">
+              <span>Iniciar sesión</span
+              ><svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </form>
+          <div class="demo-access">
+            <span
+              >Usa el usuario <strong>demo</strong> y la contraseña
+              <strong>colmado-demo</strong>, o entra directamente.</span
+            ><a class="btn secondary" id="demoLink" href="inventario.html">
+              <svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="M8 2h8l4 4v16H4V2h4Z" />
+                <path d="M8 2v6h8V2M8 14h8M8 18h5" /></svg
+              >Entrar en modo demostración
+            </a>
+          </div>
+          <p class="support">
+            ¿Problemas para ingresar? Contacta al propietario del negocio.
+          </p>
+        </div>
+      </section>
+    </main>
+    <script src="js/login.js"></script>
+  </body>
+</html>

@@ -23,6 +23,7 @@ node_modules/
 # --- Editores ---
 .idea/
 .vscode/
+.claude/
 
 # --- Archivos temporales del sistema operativo ---
 .DS_Store

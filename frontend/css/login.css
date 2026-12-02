@@ -1,0 +1,299 @@
+/* Responsable: Pedro Eusebio (front end). Estilos de la pantalla login.html. */
+.login-page {
+  min-height: 100vh;
+  background: var(--paper);
+}
+.login-shell {
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: minmax(380px, 0.9fr) minmax(520px, 1.1fr);
+}
+.login-story {
+  position: relative;
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  padding: 34px 7vw 30px 42px;
+  color: white;
+  background: var(--brand-dark);
+  overflow: hidden;
+}
+.login-brand {
+  position: relative;
+  z-index: 2;
+  padding-left: 0;
+}
+.story-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(2px);
+  pointer-events: none;
+}
+.story-glow.one {
+  top: -15%;
+  right: -28%;
+  width: 520px;
+  height: 520px;
+  background: rgba(237, 125, 49, 0.17);
+}
+.story-glow.two {
+  bottom: -28%;
+  left: -23%;
+  width: 480px;
+  height: 480px;
+  border: 80px solid rgba(255, 255, 255, 0.025);
+}
+.login-story::after {
+  position: absolute;
+  right: 7%;
+  bottom: 8%;
+  width: 190px;
+  height: 190px;
+  opacity: 0.07;
+  background-image: radial-gradient(white 1.6px, transparent 1.6px);
+  background-size: 17px 17px;
+  content: "";
+}
+.story-content {
+  position: relative;
+  z-index: 2;
+  max-width: 570px;
+  margin: auto 0;
+}
+.story-kicker {
+  display: inline-flex;
+  padding: 7px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  color: #f6c49f;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.story-content h1 {
+  margin: 24px 0 16px;
+  font:
+    800 clamp(38px, 5vw, 65px)/1.03 "Manrope",
+    sans-serif;
+  letter-spacing: -2.2px;
+}
+.story-content > p {
+  max-width: 510px;
+  margin: 0;
+  color: #c9d7cf;
+  font-size: 17px;
+}
+.story-points {
+  display: grid;
+  gap: 13px;
+  margin-top: 33px;
+}
+.story-points span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #e8efeb;
+  font-size: 14px;
+  font-weight: 600;
+}
+.story-points .icon {
+  width: 21px;
+  height: 21px;
+  padding: 4px;
+  border-radius: 50%;
+  color: var(--brand-dark);
+  background: #f6c49f;
+  stroke-width: 3;
+}
+.story-footer {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  color: #829c8d;
+  font-size: 12px;
+}
+.login-panel {
+  display: grid;
+  padding: 40px;
+  place-items: center;
+  background:
+    radial-gradient(circle at 90% 10%, var(--accent-soft), transparent 21rem),
+    #fbfaf6;
+}
+.login-card {
+  width: min(440px, 100%);
+}
+.mobile-brand {
+  display: none;
+}
+.login-heading {
+  margin-bottom: 28px;
+}
+.welcome-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 20px;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.welcome-icon .icon {
+  width: 25px;
+  height: 25px;
+}
+.login-heading h2 {
+  margin: 0;
+  font:
+    800 31px/1.15 "Manrope",
+    sans-serif;
+  letter-spacing: -0.8px;
+}
+.login-heading p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.login-card form {
+  display: grid;
+  gap: 18px;
+}
+.login-input {
+  position: relative;
+}
+.login-input > .icon {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  width: 19px;
+  color: #7e8981;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.login-input input {
+  min-height: 49px;
+  padding-right: 44px;
+  padding-left: 43px;
+  background: white;
+}
+.show-password {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.show-password .icon {
+  width: 19px;
+}
+.remember {
+  display: inline-flex;
+  width: max-content;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.remember input {
+  width: 17px;
+  min-height: 17px;
+  accent-color: var(--brand);
+}
+.login-submit {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 2px;
+}
+.login-submit .icon {
+  margin-left: auto;
+}
+.login-alert {
+  align-items: flex-start;
+  gap: 9px;
+  margin-bottom: 18px;
+  padding: 11px 12px;
+  border: 1px solid #f1c6c2;
+  border-radius: 10px;
+  color: var(--danger);
+  background: var(--danger-soft);
+  font-size: 13px;
+}
+.login-alert:not([hidden]) {
+  display: flex;
+}
+.login-alert .icon {
+  width: 18px;
+  margin-top: 1px;
+}
+.demo-access {
+  display: grid;
+  gap: 10px;
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.demo-access > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.support {
+  margin: 23px 0 0;
+  color: #8a948d;
+  font-size: 12px;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  .login-shell {
+    grid-template-columns: 1fr;
+  }
+  .login-story {
+    display: none;
+  }
+  .login-panel {
+    min-height: 100vh;
+    padding: 28px 20px;
+  }
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 42px;
+    color: var(--brand-dark);
+    font:
+      800 18px "Manrope",
+      sans-serif;
+  }
+  .mobile-brand .brand-mark {
+    width: 40px;
+    height: 40px;
+  }
+  .login-heading {
+    margin-bottom: 24px;
+  }
+}
+@media (max-width: 480px) {
+  .login-panel {
+    align-items: start;
+    padding-top: 24px;
+  }
+  .mobile-brand {
+    margin-bottom: 34px;
+  }
+  .login-heading h2 {
+    font-size: 27px;
+  }
+  .welcome-icon {
+    display: none;
+  }
+}
