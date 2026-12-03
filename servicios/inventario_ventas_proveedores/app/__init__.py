@@ -1,1 +1,1 @@
-# Responsable: Miguel Ángel. Si elige Python, borrar la carpeta src/ (Java).
+# Responsable: Miguelangel. Si elige Python, borrar la carpeta src/ (Java).

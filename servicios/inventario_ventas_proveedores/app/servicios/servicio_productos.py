@@ -1,0 +1,99 @@
+# Responsable: Miguelangel. Logica de negocio: categorias, productos y stock.
+from sqlalchemy.orm import Session
+from app.modelos import Categoria, Producto
+from app.servicios.excepciones import NoEncontradoError, ReglaNegocioError
+
+
+def crear_categoria(db: Session, nombre: str) -> Categoria:
+    categoria = Categoria(nombre=nombre)
+    db.add(categoria)
+    db.commit()
+    db.refresh(categoria)
+    return categoria
+
+
+def listar_categorias(db: Session) -> list[Categoria]:
+    return db.query(Categoria).order_by(Categoria.nombre).all()
+
+
+def actualizar_categoria(db: Session, categoria_id: int, nombre: str) -> Categoria:
+    categoria = db.get(Categoria, categoria_id)
+    if categoria is None:
+        raise NoEncontradoError("Categoria no encontrada")
+    categoria.nombre = nombre
+    db.commit()
+    db.refresh(categoria)
+    return categoria
+
+
+def eliminar_categoria(db: Session, categoria_id: int) -> None:
+    categoria = db.get(Categoria, categoria_id)
+    if categoria is None:
+        raise NoEncontradoError("Categoria no encontrada")
+    db.delete(categoria)
+    db.commit()
+
+
+def crear_producto(db: Session, codigo: str, nombre: str, id_categoria: int,
+                    precio_compra: float, precio_venta: float,
+                    existencia: int = 0, existencia_minima: int = 0) -> Producto:
+    if db.get(Categoria, id_categoria) is None:
+        raise ReglaNegocioError("La categoria indicada no existe")
+    producto = Producto(
+        codigo=codigo, nombre=nombre, id_categoria=id_categoria,
+        precio_compra=precio_compra, precio_venta=precio_venta,
+        existencia=existencia, existencia_minima=existencia_minima,
+    )
+    db.add(producto)
+    db.commit()
+    db.refresh(producto)
+    return producto
+
+
+def listar_productos(db: Session, id_categoria: int | None = None) -> list[Producto]:
+    consulta = db.query(Producto).filter(Producto.activo == True)
+    if id_categoria is not None:
+        consulta = consulta.filter(Producto.id_categoria == id_categoria)
+    return consulta.order_by(Producto.nombre).all()
+
+
+def obtener_producto(db: Session, producto_id: int) -> Producto:
+    producto = db.get(Producto, producto_id)
+    if producto is None or not producto.activo:
+        raise NoEncontradoError("Producto no encontrado")
+    return producto
+
+
+def actualizar_producto(db: Session, producto_id: int, **cambios) -> Producto:
+    producto = obtener_producto(db, producto_id)
+    for campo, valor in cambios.items():
+        if valor is not None:
+            setattr(producto, campo, valor)
+    db.commit()
+    db.refresh(producto)
+    return producto
+
+
+def eliminar_producto(db: Session, producto_id: int) -> None:
+    producto = obtener_producto(db, producto_id)
+    producto.activo = False
+    db.commit()
+
+
+def consultar_stock(db: Session, producto_id: int) -> int:
+    return obtener_producto(db, producto_id).existencia
+
+
+def ajustar_stock(db: Session, producto_id: int, cantidad: int, tipo: str, motivo: str) -> Producto:
+    producto = obtener_producto(db, producto_id)
+    if tipo == "SALIDA":
+        if producto.existencia < cantidad:
+            raise ReglaNegocioError(
+                f"Stock insuficiente: hay {producto.existencia}, se pidieron {cantidad}"
+            )
+        producto.existencia -= cantidad
+    else:
+        producto.existencia += cantidad
+    db.commit()
+    db.refresh(producto)
+    return producto

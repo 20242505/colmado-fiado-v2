@@ -3,3 +3,5 @@ uvicorn
 sqlalchemy
 pyodbc
 python-dotenv
+pytest
+httpx
