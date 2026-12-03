@@ -5,6 +5,8 @@ nav{display:flex;flex-wrap:wrap;gap:1.25rem;align-items:baseline;padding:.9rem 1
 nav b{font-size:1.15rem;margin-right:auto}
 nav a{color:#fff;opacity:.8;text-decoration:none}
 nav a[aria-current]{opacity:1;border-bottom:2px solid #fff}
+nav .usr{display:flex;gap:.4rem;align-items:center;color:#fff;font-size:.85rem}
+nav .usr select{font:inherit;padding:.15rem .3rem;border-radius:4px;border:0}
 main{max-width:62rem;margin:0 auto;padding:1.5rem}
 h1,h2{margin:0 0 1rem;font-size:1.25rem}
 section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1.25rem;margin-bottom:1.5rem}

@@ -7,7 +7,8 @@
 <link rel="stylesheet" href="css/venta_caja.css">
 </head>
 <body>
-<nav><b>Fiado</b><a href="clientes.html">Clientes</a><a href="estado_cuenta.html">Estado de cuenta</a><a href="venta_caja.html" aria-current="page">Caja</a></nav>
+<nav><b>Fiado</b><a href="clientes.html">Clientes</a><a href="estado_cuenta.html">Estado de cuenta</a><a href="venta_caja.html" aria-current="page">Caja</a>
+  <label class="usr">Usuario<select id="usr"><option value="1">Rafael (dueño)</option><option value="2">Kelvin (cajero)</option></select></label></nav>
 <main>
 <label>Cliente<select id="sel"></select></label>
 <dl class="resumen" id="res" hidden>
@@ -19,9 +20,15 @@
 <div class="paneles">
   <form id="fv">
     <h2>Fiar una venta</h2>
-    <label>Monto (RD$)<input id="vm" type="number" min="0.01" step="0.01" required></label>
-    <label>Descripción<input id="vd" maxlength="120" placeholder="Ej. arroz, aceite y habichuelas"></label>
-    <button>Fiar venta</button>
+    <div class="linea">
+      <label>Producto<select id="prod"></select></label>
+      <label>Cant.<input id="cant" type="number" min="1" step="1" value="1"></label>
+      <button type="button" id="agregar" class="sec">Agregar</button>
+    </div>
+    <ul class="lineas" id="lineas"></ul>
+    <div class="total"><span>Total</span><span id="total">RD$0.00</span></div>
+    <label>Nota<input id="vd" maxlength="250" placeholder="Opcional"></label>
+    <button id="fiar">Fiar venta</button>
   </form>
   <form id="fa" class="abono">
     <h2>Registrar abono</h2>
@@ -33,40 +40,92 @@
 </main>
 <script>
 const API='http://localhost:5001/api';
+const INV='http://localhost:5002';
 const $=s=>document.querySelector(s);
 const rd=n=>new Intl.NumberFormat('es-DO',{style:'currency',currency:'DOP'}).format(n??0);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function aviso(t,err){const a=$('#aviso');a.textContent=t;a.className=err?'err':''}
 async function api(p,o={}){
   const r=await fetch(API+p,{...o,headers:{'Content-Type':'application/json'},body:o.body&&JSON.stringify(o.body)});
-  if(!r.ok){let m;try{const j=await r.json();m=j.mensaje||j.message||j.title||j.error}catch{}throw new Error(m||'Error '+r.status)}
-  return r.status===204?null:r.json();
+  if(r.ok)return r.status===204?null:r.json();
+  const j=await r.json().catch(()=>({}));
+  const e=new Error(j.mensaje||(j.errors&&Object.values(j.errors).flat()[0])||j.title||'Error '+r.status);
+  e.codigo=j.codigo;throw e;
 }
-let cs=[];
+// Hasta que exista el login real, el usuario se elige aquí (ids de db/seed.sql: 1 = dueño, 2 = cajero).
+const DUENO=1;
+const usr=$('#usr');usr.value=localStorage.getItem('fiado_usuario')||'2';
+usr.onchange=()=>localStorage.setItem('fiado_usuario',usr.value);
+const idUsuario=()=>Number(usr.value);
+
+let cs=[],prods=[],lineas=[];
 async function cargar(){
   const id=$('#sel').value;
   cs=await api('/clientes');
-  $('#sel').innerHTML='<option value="">Elige un cliente</option>'+cs.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+  $('#sel').innerHTML='<option value="">Elige un cliente</option>'+cs.filter(c=>c.activo).map(c=>`<option value="${c.idCliente}">${esc(c.nombre)}</option>`).join('');
   $('#sel').value=id;resumen();
 }
+// El catálogo viene del servicio de inventario (Miguel). El precio final lo pone Fiado.Api al guardar.
+async function cargarProductos(){
+  try{
+    const r=await fetch(INV+'/productos');if(!r.ok)throw new Error('Error '+r.status);
+    prods=(await r.json()).data;
+    $('#prod').innerHTML=prods.map(p=>`<option value="${p.id_producto}" ${p.existencia>0?'':'disabled'}>${esc(p.nombre)} · ${rd(p.precio_venta)}${p.existencia>0?'':' (agotado)'}</option>`).join('');
+  }catch(e){$('#prod').innerHTML='';aviso('No se pudo cargar el catálogo de productos (¿está encendido el servicio de inventario en el puerto 5002?).',true)}
+}
 function resumen(){
-  const c=cs.find(x=>x.id==$('#sel').value);
+  const c=cs.find(x=>x.idCliente==$('#sel').value);
   $('#res').hidden=$('#fs').disabled=!c;
   if(!c)return;
   $('#saldo').textContent=rd(c.saldo);$('#saldo').className=c.saldo>0?'debe':'';
-  $('#disp').textContent=rd(Math.max(c.limiteCredito-c.saldo,0));
+  $('#disp').textContent=rd(c.disponible);
 }
+function pintarLineas(){
+  $('#lineas').innerHTML=lineas.map((l,i)=>{const p=prods.find(x=>x.id_producto==l.idProducto);
+    return `<li><span>${l.cantidad} × ${esc(p.nombre)}</span><span>${rd(p.precio_venta*l.cantidad)} <button type="button" data-q="${i}" aria-label="Quitar">×</button></span></li>`}).join('');
+  $('#total').textContent=rd(lineas.reduce((s,l)=>s+prods.find(x=>x.id_producto==l.idProducto).precio_venta*l.cantidad,0));
+}
+$('#agregar').onclick=()=>{
+  const idProducto=Number($('#prod').value),cantidad=Number($('#cant').value);
+  if(!idProducto||!(cantidad>=1))return aviso('Elige un producto y una cantidad de al menos 1.',true);
+  const l=lineas.find(x=>x.idProducto==idProducto);
+  if(l)l.cantidad+=cantidad;else lineas.push({idProducto,cantidad});
+  $('#cant').value=1;aviso('');pintarLineas();
+};
+$('#lineas').onclick=e=>{const i=e.target.dataset.q;if(i==null)return;lineas.splice(i,1);pintarLineas()};
 $('#sel').onchange=()=>{aviso('');resumen()};
-async function enviar(e,ruta,body,ok){
-  e.preventDefault();
-  const b=e.target.querySelector('button');b.disabled=true;
-  try{await api(ruta,{method:'POST',body});e.target.reset();await cargar();aviso(ok)}
-  catch(err){aviso(err.message,true)}
-  b.disabled=false;
+
+async function fiar(idUsuarioAutoriza){
+  const r=await api('/fiado/ventas',{method:'POST',body:{idUsuario:idUsuario(),idCliente:Number($('#sel').value),productos:lineas,idUsuarioAutoriza,nota:$('#vd').value.trim()||null}});
+  lineas=[];pintarLineas();$('#vd').value='';await cargar();
+  aviso(`Venta fiada por ${rd(r.total)} registrada.`+(r.aviso?' '+r.aviso:''));
 }
-$('#fv').onsubmit=e=>{const m=Number($('#vm').value);enviar(e,'/fiado/ventas',{clienteId:Number($('#sel').value),monto:m,descripcion:$('#vd').value.trim()},`Venta fiada por ${rd(m)} registrada.`)};
-$('#fa').onsubmit=e=>{const m=Number($('#am').value);enviar(e,'/fiado/abonos',{clienteId:Number($('#sel').value),monto:m},`Abono de ${rd(m)} registrado.`)};
+$('#fv').onsubmit=async e=>{
+  e.preventDefault();
+  if(!lineas.length)return aviso('Agrega al menos un producto a la venta.',true);
+  const b=$('#fiar');b.disabled=true;
+  try{await fiar(null)}
+  catch(err){
+    if(err.codigo==='LIMITE_EXCEDIDO'&&idUsuario()===DUENO&&confirm(err.message+'\n\n¿Autorizas la venta como dueño?')){
+      try{await fiar(DUENO)}catch(err2){aviso(err2.message,true)}
+    }else if(err.codigo==='LIMITE_EXCEDIDO'){
+      aviso(err.message+' Para autorizarla, cambia el usuario a Rafael (dueño).',true);
+    }else aviso(err.message,true);
+  }
+  b.disabled=false;
+};
+$('#fa').onsubmit=async e=>{
+  e.preventDefault();
+  const b=e.target.querySelector('button'),m=Number($('#am').value);b.disabled=true;
+  try{
+    const r=await api('/fiado/abonos',{method:'POST',body:{idUsuario:idUsuario(),idCliente:Number($('#sel').value),monto:m}});
+    e.target.reset();await cargar();
+    aviso(`Abono de ${rd(m)} registrado.`+(r.cuentaSaldada?' La cuenta quedó saldada.':''));
+  }catch(err){aviso(err.message,true)}
+  b.disabled=false;
+};
 cargar().catch(e=>aviso('No se pudo cargar la lista de clientes: '+e.message,true));
+cargarProductos();
 </script>
 </body>
 </html>

@@ -18,8 +18,19 @@ button:disabled{opacity:.5;cursor:wait}
 .resumen dd{margin:0;font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
 .resumen .debe{color:var(--bad)}
 .paneles{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1.5rem}
-form{display:grid;gap:1rem;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1.25rem}
+form{display:grid;gap:1rem;align-content:start;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1.25rem}
 h2{margin:0;font-size:1.2rem}
 form.abono button{background:#fff;color:var(--acc);border:2px solid var(--acc)}
+nav .usr{display:flex;gap:.4rem;align-items:center;color:#fff;font-size:.85rem}
+nav .usr select{font-size:.85rem;padding:.15rem .3rem;border:0}
+.paneles>form{min-width:0}
+.linea{display:grid;grid-template-columns:minmax(0,1fr) 5rem auto;gap:.5rem;align-items:end}
+.linea label{min-width:0}
+.linea select,.linea input{width:100%}
+button.sec{background:#fff;color:var(--acc);border:2px solid var(--acc);padding:.55rem .9rem}
+.lineas{list-style:none;margin:0;padding:0;display:grid;gap:.25rem}
+.lineas li{display:flex;justify-content:space-between;gap:.5rem;align-items:center;font-variant-numeric:tabular-nums}
+.lineas li button{background:none;color:var(--bad);padding:0 .4rem;font-size:1.2rem}
+.total{display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--line);padding-top:.5rem}
 fieldset{border:0;padding:0;margin:0;display:contents}
 fieldset:disabled{opacity:.5}

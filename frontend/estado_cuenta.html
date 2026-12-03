@@ -7,7 +7,8 @@
 <link rel="stylesheet" href="css/estado_cuenta.css">
 </head>
 <body>
-<nav><b>Fiado</b><a href="clientes.html">Clientes</a><a href="estado_cuenta.html" aria-current="page">Estado de cuenta</a><a href="venta_caja.html">Caja</a></nav>
+<nav><b>Fiado</b><a href="clientes.html">Clientes</a><a href="estado_cuenta.html" aria-current="page">Estado de cuenta</a><a href="venta_caja.html">Caja</a>
+  <label class="usr">Usuario<select id="usr"><option value="1">Rafael (dueño)</option><option value="2">Kelvin (cajero)</option></select></label></nav>
 <main>
 <label class="sel">Cliente<select id="sel"></select></label>
 <p id="aviso" role="status"></p>
@@ -33,9 +34,12 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 function aviso(t,err){const a=$('#aviso');a.textContent=t;a.className=err?'err':''}
 async function api(p){
   const r=await fetch(API+p);
-  if(!r.ok){let m;try{const j=await r.json();m=j.mensaje||j.message||j.title||j.error}catch{}throw new Error(m||'Error '+r.status)}
-  return r.json();
+  if(r.ok)return r.json();
+  const j=await r.json().catch(()=>({}));
+  throw new Error(j.mensaje||j.title||'Error '+r.status);
 }
+const usr=$('#usr');usr.value=localStorage.getItem('fiado_usuario')||'2';
+usr.onchange=()=>localStorage.setItem('fiado_usuario',usr.value);
 async function ver(id){
   try{
     aviso('');
@@ -49,7 +53,7 @@ async function ver(id){
     $('#movs').innerHTML=m.length?m.map(x=>{
       const ab=/abono/i.test(x.tipo);
       return `<tr><td>${new Date(x.fecha).toLocaleDateString('es-DO')}</td>
-        <td>${ab?'Abono':'Venta fiada'}${x.descripcion?' · '+esc(x.descripcion):''}</td>
+        <td>${ab?'Abono':'Venta fiada'}${x.descripcion&&!/^abono$/i.test(x.descripcion)?' · '+esc(x.descripcion):''}</td>
         <td class="n ${ab?'abono':''}">${ab?'−':''}${rd(x.monto)}</td></tr>`}).join('')
       :'<tr><td colspan="3" class="vacio">Este cliente todavía no tiene movimientos.</td></tr>';
     $('#ficha').hidden=false;
@@ -62,7 +66,7 @@ $('#sel').onchange=e=>{
 (async()=>{
   try{
     const cs=await api('/clientes'),id=new URLSearchParams(location.search).get('id');
-    $('#sel').innerHTML='<option value="">Elige un cliente</option>'+cs.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+    $('#sel').innerHTML='<option value="">Elige un cliente</option>'+cs.map(c=>`<option value="${c.idCliente}">${esc(c.nombre)}</option>`).join('');
     if(id){$('#sel').value=id;ver(id)}else aviso('Elige un cliente para ver su estado de cuenta.');
   }catch(e){aviso('No se pudo cargar la lista de clientes: '+e.message,true)}
 })();
