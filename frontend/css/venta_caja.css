@@ -1,1 +1,25 @@
-/* Responsable: Ian Lara (front end). Estilos de la pantalla venta_caja.html. */
+:root{--bg:#eef2ef;--card:#fff;--ink:#16262a;--mute:#5b6d70;--line:#d3ddd9;--acc:#0f5f52;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+nav{display:flex;flex-wrap:wrap;gap:1.25rem;align-items:baseline;padding:.9rem 1.5rem;background:var(--acc);color:#fff}
+nav b{font-size:1.15rem;margin-right:auto}
+nav a{color:#fff;opacity:.8;text-decoration:none}
+nav a[aria-current]{opacity:1;border-bottom:2px solid #fff}
+main{max-width:56rem;margin:0 auto;padding:1.5rem}
+label{display:grid;gap:.25rem;font-size:.9rem;color:var(--mute)}
+input,select{font:inherit;font-size:1.1rem;padding:.6rem;border:1px solid var(--line);border-radius:4px;color:var(--ink)}
+button{font:inherit;font-size:1.1rem;padding:.7rem 1rem;border:0;border-radius:4px;background:var(--acc);color:#fff;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid #e8b931;outline-offset:2px}
+#aviso{min-height:1.5rem;margin:.75rem 0;font-weight:600;color:var(--acc)}
+#aviso.err{color:var(--bad)}
+.resumen{display:flex;gap:2rem;flex-wrap:wrap;margin:1rem 0;padding:1rem 1.25rem;background:var(--card);border-left:6px solid var(--acc);border-radius:4px}
+.resumen dt{font-size:.85rem;color:var(--mute)}
+.resumen dd{margin:0;font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.resumen .debe{color:var(--bad)}
+.paneles{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1.5rem}
+form{display:grid;gap:1rem;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1.25rem}
+h2{margin:0;font-size:1.2rem}
+form.abono button{background:#fff;color:var(--acc);border:2px solid var(--acc)}
+fieldset{border:0;padding:0;margin:0;display:contents}
+fieldset:disabled{opacity:.5}

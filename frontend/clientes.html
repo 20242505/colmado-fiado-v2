@@ -1,1 +1,78 @@
-<!-- Responsable: Ian Lara (front end). Pantalla de lista, registro y edición de clientes con fiado. -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clientes · Fiado</title>
+<link rel="stylesheet" href="css/clientes.css">
+</head>
+<body>
+<nav><b>Fiado</b><a href="clientes.html" aria-current="page">Clientes</a><a href="estado_cuenta.html">Estado de cuenta</a><a href="venta_caja.html">Caja</a></nav>
+<main>
+<p id="aviso" role="status"></p>
+<section>
+  <h2 id="ftitulo">Registrar cliente</h2>
+  <form id="f">
+    <label>Nombre<input id="nombre" required maxlength="100"></label>
+    <label>Teléfono<input id="tel" type="tel" maxlength="20"></label>
+    <label>Límite de crédito (RD$)<input id="lim" type="number" min="0" step="0.01" required value="0"></label>
+    <div class="bar"><button id="guardar">Registrar cliente</button><button type="button" id="cancelar" class="sec" hidden>Cancelar</button></div>
+  </form>
+</section>
+<section>
+  <div class="top"><h2>Clientes</h2><input id="q" type="search" placeholder="Buscar por nombre" aria-label="Buscar por nombre"></div>
+  <div class="tabla"><table>
+    <thead><tr><th>Nombre</th><th>Teléfono</th><th class="n">Saldo</th><th class="n">Límite</th><th></th></tr></thead>
+    <tbody id="lista"></tbody>
+  </table></div>
+</section>
+</main>
+<script>
+const API='http://localhost:5001/api';
+const $=s=>document.querySelector(s);
+const rd=n=>new Intl.NumberFormat('es-DO',{style:'currency',currency:'DOP'}).format(n??0);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function aviso(t,err){const a=$('#aviso');a.textContent=t;a.className=err?'err':''}
+async function api(p,o={}){
+  const r=await fetch(API+p,{...o,headers:{'Content-Type':'application/json'},body:o.body&&JSON.stringify(o.body)});
+  if(!r.ok){let m;try{const j=await r.json();m=j.mensaje||j.message||j.title||j.error}catch{}throw new Error(m||'Error '+r.status)}
+  return r.status===204?null:r.json();
+}
+let clientes=[],editId=null;
+async function cargar(){try{clientes=await api('/clientes');pintar()}catch(e){aviso('No se pudo cargar la lista: '+e.message,true)}}
+function pintar(){
+  const q=$('#q').value.toLowerCase();
+  const f=clientes.filter(c=>(c.nombre||'').toLowerCase().includes(q));
+  $('#lista').innerHTML=f.length?f.map(c=>`<tr><td>${esc(c.nombre)}</td><td>${esc(c.telefono)}</td>
+    <td class="n ${c.saldo>0?'debe':''}">${rd(c.saldo)}</td><td class="n">${rd(c.limiteCredito)}</td>
+    <td class="acc"><button class="sec" data-e="${c.id}">Editar</button><a href="estado_cuenta.html?id=${c.id}">Estado de cuenta</a></td></tr>`).join('')
+    :'<tr><td colspan="5" class="vacio">No hay clientes que mostrar. Registra uno arriba.</td></tr>';
+}
+function reset(){editId=null;$('#f').reset();$('#lim').value=0;$('#ftitulo').textContent='Registrar cliente';$('#guardar').textContent='Registrar cliente';$('#cancelar').hidden=true}
+$('#lista').onclick=e=>{
+  const id=e.target.dataset.e;if(!id)return;
+  const c=clientes.find(x=>x.id==id);editId=c.id;
+  $('#nombre').value=c.nombre;$('#tel').value=c.telefono||'';$('#lim').value=c.limiteCredito;
+  $('#ftitulo').textContent='Editar cliente';$('#guardar').textContent='Guardar cambios';$('#cancelar').hidden=false;
+  $('#nombre').focus();scrollTo({top:0});
+};
+$('#cancelar').onclick=reset;
+$('#q').oninput=pintar;
+$('#f').onsubmit=async e=>{
+  e.preventDefault();
+  const d={nombre:$('#nombre').value.trim(),telefono:$('#tel').value.trim()},lim=Number($('#lim').value);
+  try{
+    if(editId==null){await api('/clientes',{method:'POST',body:{...d,limiteCredito:lim}});aviso('Cliente registrado.')}
+    else{
+      await api('/clientes/'+editId,{method:'PUT',body:d});
+      const c=clientes.find(x=>x.id==editId);
+      if(c.limiteCredito!==lim)await api(`/clientes/${editId}/limite`,{method:'PUT',body:{limiteCredito:lim}});
+      aviso('Cambios guardados.');
+    }
+    reset();cargar();
+  }catch(err){aviso(err.message,true)}
+};
+cargar();
+</script>
+</body>
+</html>

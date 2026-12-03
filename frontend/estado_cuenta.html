@@ -1,1 +1,71 @@
-<!-- Responsable: Ian Lara (front end). Pantalla del estado de cuenta del cliente: saldo, límite y movimientos. -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estado de cuenta · Fiado</title>
+<link rel="stylesheet" href="css/estado_cuenta.css">
+</head>
+<body>
+<nav><b>Fiado</b><a href="clientes.html">Clientes</a><a href="estado_cuenta.html" aria-current="page">Estado de cuenta</a><a href="venta_caja.html">Caja</a></nav>
+<main>
+<label class="sel">Cliente<select id="sel"></select></label>
+<p id="aviso" role="status"></p>
+<section id="ficha" hidden>
+  <header><h1 id="nom"></h1><span id="atraso" class="badge" hidden>En atraso</span></header>
+  <div class="saldo" id="sbox"><span>Saldo pendiente</span><strong id="saldo"></strong></div>
+  <dl class="datos">
+    <div><dt>Límite de crédito</dt><dd id="lim"></dd></div>
+    <div><dt>Crédito disponible</dt><dd id="disp"></dd></div>
+  </dl>
+  <h2>Movimientos</h2>
+  <div class="tabla"><table>
+    <thead><tr><th>Fecha</th><th>Detalle</th><th class="n">Monto</th></tr></thead>
+    <tbody id="movs"></tbody>
+  </table></div>
+</section>
+</main>
+<script>
+const API='http://localhost:5001/api';
+const $=s=>document.querySelector(s);
+const rd=n=>new Intl.NumberFormat('es-DO',{style:'currency',currency:'DOP'}).format(n??0);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function aviso(t,err){const a=$('#aviso');a.textContent=t;a.className=err?'err':''}
+async function api(p){
+  const r=await fetch(API+p);
+  if(!r.ok){let m;try{const j=await r.json();m=j.mensaje||j.message||j.title||j.error}catch{}throw new Error(m||'Error '+r.status)}
+  return r.json();
+}
+async function ver(id){
+  try{
+    aviso('');
+    const d=await api(`/clientes/${id}/estado-cuenta`),c=d.cliente||d;
+    const saldo=d.saldo??c.saldo??0,lim=d.limiteCredito??c.limiteCredito??0;
+    $('#nom').textContent=c.nombre;
+    $('#atraso').hidden=!(d.enAtraso??c.enAtraso);
+    $('#saldo').textContent=rd(saldo);$('#sbox').classList.toggle('debe',saldo>0);
+    $('#lim').textContent=rd(lim);$('#disp').textContent=rd(Math.max(lim-saldo,0));
+    const m=d.movimientos||[];
+    $('#movs').innerHTML=m.length?m.map(x=>{
+      const ab=/abono/i.test(x.tipo);
+      return `<tr><td>${new Date(x.fecha).toLocaleDateString('es-DO')}</td>
+        <td>${ab?'Abono':'Venta fiada'}${x.descripcion?' · '+esc(x.descripcion):''}</td>
+        <td class="n ${ab?'abono':''}">${ab?'−':''}${rd(x.monto)}</td></tr>`}).join('')
+      :'<tr><td colspan="3" class="vacio">Este cliente todavía no tiene movimientos.</td></tr>';
+    $('#ficha').hidden=false;
+  }catch(e){$('#ficha').hidden=true;aviso('No se pudo cargar el estado de cuenta: '+e.message,true)}
+}
+$('#sel').onchange=e=>{
+  if(!e.target.value){$('#ficha').hidden=true;return}
+  history.replaceState(null,'','?id='+e.target.value);ver(e.target.value);
+};
+(async()=>{
+  try{
+    const cs=await api('/clientes'),id=new URLSearchParams(location.search).get('id');
+    $('#sel').innerHTML='<option value="">Elige un cliente</option>'+cs.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+    if(id){$('#sel').value=id;ver(id)}else aviso('Elige un cliente para ver su estado de cuenta.');
+  }catch(e){aviso('No se pudo cargar la lista de clientes: '+e.message,true)}
+})();
+</script>
+</body>
+</html>
