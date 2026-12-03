@@ -1,5 +1,6 @@
 # Responsable: Miguelangel. Logica de negocio: categorias, productos y stock.
 from decimal import Decimal
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 from app.modelos import Categoria, Producto
 from app.servicios.excepciones import NoEncontradoError, ReglaNegocioError
@@ -87,6 +88,30 @@ def consultar_stock(db: Session, producto_id: int) -> int:
     return obtener_producto(db, producto_id).existencia
 
 
+# La existencia se cambia con un solo UPDATE que revisa y suma/resta a la vez
+# (existencia = existencia - n WHERE existencia >= n). Si se leyera, restara en Python
+# y se guardara, dos ventas simultáneas pisarían el valor de la otra.
+def descontar_existencia(db: Session, producto: Producto, cantidad: int) -> None:
+    filas = db.execute(
+        update(Producto)
+        .where(Producto.id_producto == producto.id_producto, Producto.existencia >= cantidad)
+        .values(existencia=Producto.existencia - cantidad)
+    ).rowcount
+    if filas == 0:
+        raise ReglaNegocioError(
+            f"Ya no hay suficiente '{producto.nombre}': otra operación se llevó la existencia",
+            codigo="SIN_EXISTENCIA", estado=409,
+        )
+
+
+def sumar_existencia(db: Session, producto_id: int, cantidad: int) -> None:
+    db.execute(
+        update(Producto)
+        .where(Producto.id_producto == producto_id)
+        .values(existencia=Producto.existencia + cantidad)
+    )
+
+
 def ajustar_stock(db: Session, producto_id: int, cantidad: int, tipo: str, motivo: str) -> Producto:
     producto = obtener_producto(db, producto_id)
     if tipo == "SALIDA":
@@ -95,9 +120,9 @@ def ajustar_stock(db: Session, producto_id: int, cantidad: int, tipo: str, motiv
                 f"Stock insuficiente: hay {producto.existencia}, se pidieron {cantidad}",
                 codigo="SIN_EXISTENCIA", estado=409,
             )
-        producto.existencia -= cantidad
+        descontar_existencia(db, producto, cantidad)
     else:
-        producto.existencia += cantidad
+        sumar_existencia(db, producto_id, cantidad)
     db.commit()
     db.refresh(producto)
     return producto

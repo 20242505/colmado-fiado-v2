@@ -76,16 +76,73 @@ public class ServicioFiado
     };
 
     // =================================================================
+    // CONCURRENCIA: dos cajas trabajando al mismo tiempo
+    // =================================================================
+
+    /// <summary>
+    /// Ejecuta la operación en una transacción: si algo falla, no se guarda nada.
+    /// Con BloquearClienteAsync evita que dos ventas o abonos del mismo cliente
+    /// calculen el saldo a la vez (límite saltado o saldo negativo).
+    /// </summary>
+    private async Task<T> EnTransaccionAsync<T>(Func<Task<T>> operacion)
+    {
+        if (!_db.Database.IsRelational()) return await operacion();   // pruebas con base en memoria
+
+        // Con EnableRetryOnFailure la transacción debe ir dentro de la estrategia de reintentos.
+        return await _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            _db.ChangeTracker.Clear();
+            await using var transaccion = await _db.Database.BeginTransactionAsync();
+            var resultado = await operacion();
+            await transaccion.CommitAsync();
+            return resultado;
+        });
+    }
+
+    /// <summary>Lee el cliente y lo deja bloqueado (UPDLOCK) hasta el final de la transacción.</summary>
+    private async Task<Cliente?> BloquearClienteAsync(int idCliente) =>
+        _db.Database.IsRelational()
+            ? await _db.Clientes
+                .FromSqlInterpolated($"SELECT * FROM clientes WITH (UPDLOCK, ROWLOCK) WHERE id_cliente = {idCliente}")
+                .FirstOrDefaultAsync()
+            : await _db.Clientes.FindAsync(idCliente);
+
+    /// <summary>
+    /// Descuenta existencia con un solo UPDATE que revisa y resta a la vez
+    /// (existencia = existencia - n WHERE existencia >= n). Así dos ventas
+    /// simultáneas no pisan el valor de la otra ni dejan existencia negativa.
+    /// </summary>
+    private async Task DescontarExistenciaAsync(Producto producto, int cantidad)
+    {
+        if (!_db.Database.IsRelational())
+        {
+            producto.Existencia -= cantidad;
+            return;
+        }
+
+        var filas = await _db.Productos
+            .Where(p => p.IdProducto == producto.IdProducto && p.Existencia >= cantidad)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Existencia, p => p.Existencia - cantidad));
+        if (filas == 0)
+            throw new ReglaNegocioException(CodigosError.SinExistencia,
+                $"Ya no hay suficiente {producto.Nombre}: otra venta se llevó la existencia.", 409);
+    }
+
+    // =================================================================
     // FIAR UNA VENTA (CU-F02) — incluye "Verificar límite de crédito"
     // =================================================================
 
-    public async Task<ResultadoFiadoDto> FiarVentaAsync(FiarVentaDto datos)
+    public Task<ResultadoFiadoDto> FiarVentaAsync(FiarVentaDto datos) =>
+        EnTransaccionAsync(() => FiarVentaEnTransaccionAsync(datos));
+
+    private async Task<ResultadoFiadoDto> FiarVentaEnTransaccionAsync(FiarVentaDto datos)
     {
         // 1. ¿Quién vende? Debe ser un usuario activo (empleado o dueño).
         var vendedor = await _permisos.ObtenerUsuarioActivoAsync(datos.IdUsuario!.Value);
 
-        // 2. El cliente debe existir y estar activo (D9).
-        var cliente = await _db.Clientes.FindAsync(datos.IdCliente!.Value)
+        // 2. El cliente debe existir y estar activo (D9). Queda bloqueado hasta terminar,
+        //    para que otra venta o abono del mismo cliente no calcule el saldo a la vez.
+        var cliente = await BloquearClienteAsync(datos.IdCliente!.Value)
             ?? throw ReglaNegocioException.NoEncontrado($"No existe el cliente {datos.IdCliente}.");
         if (!cliente.Activo)
             throw new ReglaNegocioException(CodigosError.ClienteInactivo,
@@ -174,7 +231,7 @@ public class ServicioFiado
         };
         _db.Ventas.Add(venta);
         foreach (var linea in lineas)
-            linea.Producto!.Existencia -= linea.Cantidad;
+            await DescontarExistenciaAsync(linea.Producto!, linea.Cantidad);
 
         await _db.SaveChangesAsync();
 
@@ -216,11 +273,15 @@ public class ServicioFiado
     // REGISTRAR ABONO (CU-F03) — parcial o total, al saldo general (R5)
     // =================================================================
 
-    public async Task<ResultadoAbonoDto> RegistrarAbonoAsync(RegistrarAbonoDto datos)
+    public Task<ResultadoAbonoDto> RegistrarAbonoAsync(RegistrarAbonoDto datos) =>
+        EnTransaccionAsync(() => RegistrarAbonoEnTransaccionAsync(datos));
+
+    private async Task<ResultadoAbonoDto> RegistrarAbonoEnTransaccionAsync(RegistrarAbonoDto datos)
     {
         var usuario = await _permisos.ObtenerUsuarioActivoAsync(datos.IdUsuario!.Value);
 
-        var cliente = await _db.Clientes.FindAsync(datos.IdCliente!.Value)
+        // Bloqueado hasta terminar: dos abonos simultáneos no pueden dejar el saldo negativo.
+        var cliente = await BloquearClienteAsync(datos.IdCliente!.Value)
             ?? throw ReglaNegocioException.NoEncontrado($"No existe el cliente {datos.IdCliente}.");
 
         var monto = datos.Monto!.Value;

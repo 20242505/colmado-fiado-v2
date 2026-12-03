@@ -3,6 +3,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 from app.modelos import Venta, DetalleVenta, Producto
 from app.servicios.excepciones import NoEncontradoError, ReglaNegocioError
+from app.servicios.servicio_productos import descontar_existencia
 
 CENTAVO = Decimal("0.01")
 
@@ -52,7 +53,7 @@ def registrar_venta_contado(db: Session, usuario_id: int, items: list[dict],
             precio_unitario=precio_unitario,
             subtotal=subtotal,
         ))
-        producto.existencia -= cantidad
+        descontar_existencia(db, producto, cantidad)
 
     venta.total = total
     db.commit()

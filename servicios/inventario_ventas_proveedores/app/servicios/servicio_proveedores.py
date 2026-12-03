@@ -5,6 +5,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.modelos import Proveedor, Compra, DetalleCompra, PagoProveedor, Producto
 from app.servicios.excepciones import NoEncontradoError, ReglaNegocioError
+from app.servicios.servicio_productos import sumar_existencia
 
 CENTAVO = Decimal("0.01")
 
@@ -79,7 +80,7 @@ def registrar_compra(db: Session, proveedor_id: int, usuario_id: int, items: lis
             costo_unitario=costo_unitario,
             subtotal=subtotal,
         ))
-        productos[producto_id].existencia += cantidad
+        sumar_existencia(db, producto_id, cantidad)
 
     compra.total = total
     db.commit()
@@ -95,7 +96,12 @@ def listar_compras_proveedor(db: Session, proveedor_id: int) -> list[Compra]:
 def registrar_pago_proveedor(db: Session, proveedor_id: int, usuario_id: int, compra_id: int,
                               monto: Decimal, nota: str | None = None) -> PagoProveedor:
     obtener_proveedor(db, proveedor_id)
-    compra = db.get(Compra, compra_id)
+    # Bloquea la compra hasta el commit: dos pagos simultáneos no pueden pasar de lo que se debe.
+    compra = (db.query(Compra)
+                .with_hint(Compra, "WITH (UPDLOCK, ROWLOCK)", "mssql")
+                .filter(Compra.id_compra == compra_id)
+                .populate_existing()
+                .one_or_none())
     if compra is None or compra.id_proveedor != proveedor_id:
         raise NoEncontradoError("Compra no encontrada para este proveedor")
 
