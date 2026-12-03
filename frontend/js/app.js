@@ -14,7 +14,13 @@
     value,
     options = { day: "2-digit", month: "short", year: "numeric" },
   ) => {
-    const date = value instanceof Date ? value : new Date(`${value}T12:00:00Z`);
+    // Solo una fecha sin hora ("2026-08-12") se fija al mediodía UTC para que no cambie de día;
+    // una fecha con hora, como la que devuelven las APIs, se usa tal cual.
+    const date =
+      value instanceof Date
+        ? value
+        : new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00Z` : value);
+    if (Number.isNaN(date.getTime())) return "—";
     return new Intl.DateTimeFormat("es-DO", { ...options, timeZone }).format(
       date,
     );

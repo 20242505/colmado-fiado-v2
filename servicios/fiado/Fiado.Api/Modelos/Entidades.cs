@@ -10,11 +10,11 @@ namespace Fiado.Api.Modelos;
 // base de datos, porque el esquema SQL es la fuente de verdad: EF Core
 // no crea ni modifica tablas (no usamos migraciones).
 //
-// Solo se mapean las tablas que usa el mÃ³dulo de fiado. Las demÃ¡s
+// Solo se mapean las tablas que usa el módulo de fiado. Las demás
 // (proveedores, compras, gastos, cierres...) las mapea su propio servicio.
 // =====================================================================
 
-/// <summary>Tabla configuracion: parÃ¡metros clave/valor que el dueÃ±o puede cambiar.</summary>
+/// <summary>Tabla configuracion: parámetros clave/valor que el dueño puede cambiar.</summary>
 [Table("configuracion")]
 public class Configuracion
 {
@@ -28,7 +28,7 @@ public class Configuracion
 [Table("roles")]
 public class Rol
 {
-    // Nombres de rol tal como estÃ¡n guardados en la base.
+    // Nombres de rol tal como están guardados en la base.
     public const string Dueno = "dueno";
     public const string Empleado = "empleado";
 
@@ -37,7 +37,7 @@ public class Rol
     [Column("descripcion")] public string? Descripcion { get; set; }
 }
 
-/// <summary>Tabla usuarios: quienes usan el sistema (dueÃ±o y empleados).</summary>
+/// <summary>Tabla usuarios: quienes usan el sistema (dueño y empleados).</summary>
 [Table("usuarios")]
 public class Usuario
 {
@@ -49,7 +49,7 @@ public class Usuario
     [Column("activo")] public bool Activo { get; set; } = true;
     [Column("fecha_creacion")] public DateTime FechaCreacion { get; set; } = DateTime.UtcNow;
 
-    // NavegaciÃ³n: el rol del usuario (FK id_rol).
+    // Navegación: el rol del usuario (FK id_rol).
     [ForeignKey(nameof(IdRol))] public Rol? Rol { get; set; }
 }
 

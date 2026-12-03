@@ -142,7 +142,8 @@ Comprobar que quedó definida:
 3. Se copia un enlace de invitación. Enviarlo por WhatsApp a los compañeros.
 4. Correr lo que se quiere mostrar:
    - Servicio de fiado: `dotnet run --project Fiado.Api --launch-profile http` (desde `servicios/fiado/`).
-   - Front end: clic derecho en un `.html` de `front/` → **Open with Live Server**.
+   - Servicio de inventario: `.\venv\Scripts\python.exe -m uvicorn app.main:app --port 5002` (desde `servicios/inventario_ventas_proveedores/`).
+   - Front end: clic derecho en un `.html` de `frontend/` → **Open with Live Server**.
 5. Compartir los puertos: en la vista **Live Share**, sección **Shared Servers**, clic en **Share Server…** y escribir `1433` (base de datos). Repetir con `5001` (fiado) y `5500` (front). Para los otros servicios: `5002` y `5003`.
 6. Al terminar, clic en **Stop collaboration session**.
 
@@ -150,7 +151,7 @@ Comprobar que quedó definida:
 
 1. Abrir el enlace. Se abre VS Code (o el navegador) con el código del anfitrión.
 2. Ve y edita los mismos archivos en tiempo real, con el cursor de cada uno identificado por nombre.
-3. Los puertos compartidos aparecen en **su propia computadora**: abre en su navegador `http://localhost:5001/swagger` y `http://localhost:5500/front/clientes.html` y ve lo que corre en la máquina del anfitrión.
+3. Los puertos compartidos aparecen en **su propia computadora**: abre en su navegador `http://localhost:5001/swagger` y `http://localhost:5500/frontend/clientes.html` y ve lo que corre en la máquina del anfitrión.
 4. Los cambios hechos en Live Share se guardan en la computadora del **anfitrión**; es él quien hace el commit.
 
 ## 6. Flujo de git para el día a día
@@ -162,7 +163,7 @@ Comprobar que quedó definida:
 2. **Editar solo tu carpeta** (ver la tabla de roles del README).
 3. **Commits pequeños**, uno por cada cosa terminada, con mensaje en español que diga qué hiciste:
    ```powershell
-   git add front/clientes.html front/css/clientes.css
+   git add frontend/clientes.html frontend/css/clientes.css
    ```
    ```powershell
    git commit -m "Agrega formulario de registro de cliente"

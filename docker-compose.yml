@@ -22,7 +22,9 @@ services:
       MSSQL_SA_PASSWORD: "Colmado_Local_2026"
       MSSQL_PID: "Developer"
     ports:
-      - "1433:1433"
+      # Solo en esta computadora (127.0.0.1): nadie en el wifi puede entrar como "sa".
+      # Live Share sigue funcionando, porque reenvía el puerto desde localhost.
+      - "127.0.0.1:1433:1433"
     volumes:
       - datos_colmado:/var/opt/mssql
 
