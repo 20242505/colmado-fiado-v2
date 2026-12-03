@@ -1,7 +1,18 @@
 # Responsable: Miguelangel. Logica de negocio: ventas de contado y su detalle.
+from decimal import Decimal
 from sqlalchemy.orm import Session
 from app.modelos import Venta, DetalleVenta, Producto
 from app.servicios.excepciones import NoEncontradoError, ReglaNegocioError
+
+CENTAVO = Decimal("0.01")
+
+
+def agrupar_lineas(items: list[dict]) -> dict[int, int]:
+    """Suma las cantidades si el mismo producto viene en varias líneas."""
+    pedido: dict[int, int] = {}
+    for item in items:
+        pedido[item["producto_id"]] = pedido.get(item["producto_id"], 0) + item["cantidad"]
+    return pedido
 
 
 def registrar_venta_contado(db: Session, usuario_id: int, items: list[dict],
@@ -9,36 +20,39 @@ def registrar_venta_contado(db: Session, usuario_id: int, items: list[dict],
     if not items:
         raise ReglaNegocioError("La venta necesita al menos un producto")
 
+    pedido = agrupar_lineas(items)
     productos = {}
-    for item in items:
-        producto = db.get(Producto, item["producto_id"])
+    for producto_id, cantidad in pedido.items():
+        producto = db.get(Producto, producto_id)
         if producto is None or not producto.activo:
-            raise NoEncontradoError(f"Producto {item['producto_id']} no encontrado")
-        if producto.existencia < item["cantidad"]:
+            raise NoEncontradoError(f"Producto {producto_id} no encontrado")
+        if producto.existencia < cantidad:
             raise ReglaNegocioError(
                 f"Stock insuficiente para '{producto.nombre}': "
-                f"hay {producto.existencia}, se pidieron {item['cantidad']}"
+                f"hay {producto.existencia}, se pidieron {cantidad}",
+                codigo="SIN_EXISTENCIA", estado=409,
             )
-        productos[item["producto_id"]] = producto
+        productos[producto_id] = producto
 
     venta = Venta(tipo="contado", id_cliente=None, id_usuario=usuario_id, total=0, nota=observacion)
     db.add(venta)
     db.flush()  # asigna id_venta antes de insertar el detalle
 
-    total = 0
-    for item in items:
-        producto = productos[item["producto_id"]]
-        precio_unitario = item.get("precio_unitario") or float(producto.precio_venta)
-        subtotal = round(precio_unitario * item["cantidad"], 2)
+    total = Decimal("0")
+    for producto_id, cantidad in pedido.items():
+        producto = productos[producto_id]
+        # El precio siempre sale de la base: el cliente no puede decidirlo.
+        precio_unitario = producto.precio_venta
+        subtotal = (precio_unitario * cantidad).quantize(CENTAVO)
         total += subtotal
         db.add(DetalleVenta(
             id_venta=venta.id_venta,
-            id_producto=producto.id_producto,
-            cantidad=item["cantidad"],
+            id_producto=producto_id,
+            cantidad=cantidad,
             precio_unitario=precio_unitario,
             subtotal=subtotal,
         ))
-        producto.existencia -= item["cantidad"]
+        producto.existencia -= cantidad
 
     venta.total = total
     db.commit()

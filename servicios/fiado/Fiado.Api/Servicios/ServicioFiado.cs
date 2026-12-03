@@ -93,6 +93,8 @@ public class ServicioFiado
 
         if (datos.Productos.Count == 0)
             throw ReglaNegocioException.DatosInvalidos("La venta debe tener al menos un producto.");
+        if (datos.Productos.Any(p => p?.IdProducto is null))
+            throw ReglaNegocioException.DatosInvalidos("Cada producto de la venta debe traer idProducto y cantidad.");
 
         // 3. Si el mismo producto viene dos veces, se suman las cantidades.
         var pedido = datos.Productos
@@ -146,10 +148,12 @@ public class ServicioFiado
                     "Solo el dueño puede autorizar la excepción.", 409);
 
             // 5b. Con autorización: el autorizador debe ser un DUEÑO activo (R4).
-            var autorizador = await _permisos.ObtenerUsuarioActivoAsync(datos.IdUsuarioAutoriza.Value);
-            if (!ServicioPermisos.EsDueno(autorizador))
+            //     Si no existe, está inactivo o no es dueño: AUTORIZACION_INVALIDA (docs/reglas_fiado.md).
+            var autorizador = await _db.Usuarios.Include(u => u.Rol)
+                                                .FirstOrDefaultAsync(u => u.IdUsuario == datos.IdUsuarioAutoriza.Value);
+            if (autorizador is null || !autorizador.Activo || !ServicioPermisos.EsDueno(autorizador))
                 throw new ReglaNegocioException(CodigosError.AutorizacionInvalida,
-                    "Solo el dueño puede autorizar fiar por encima del límite.", 403);
+                    "Solo un dueño activo puede autorizar fiar por encima del límite.", 403);
 
             autorizadaPor = autorizador.IdUsuario;   // se guarda QUIÉN autorizó
         }
@@ -222,6 +226,9 @@ public class ServicioFiado
         var monto = datos.Monto!.Value;
         if (monto <= 0)
             throw new ReglaNegocioException(CodigosError.AbonoInvalido, "El monto del abono debe ser mayor que cero.");
+        // La base guarda 2 decimales: 1.999 se guardaría como 2.00 y el saldo informado no cuadraría.
+        if (decimal.Round(monto, 2) != monto)
+            throw new ReglaNegocioException(CodigosError.AbonoInvalido, "El monto del abono no puede tener más de 2 decimales.");
 
         var saldoAnterior = await CalcularSaldoAsync(cliente.IdCliente);
         if (saldoAnterior <= 0)

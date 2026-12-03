@@ -1,11 +1,12 @@
 # Responsable: Miguelangel. Endpoints de productos/categorías e inventario (stock).
+# Los errores de negocio (NoEncontradoError, ReglaNegocioError) los convierte main.py en {codigo, mensaje}.
+from decimal import Decimal
 from typing import Literal
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.datos import obtener_db
-from app.servicios import excepciones as ex
 from app.servicios import servicio_productos as servicio
 from app.servicios import servicio_reposicion
 
@@ -21,8 +22,8 @@ class ProductoCreate(BaseModel):
     codigo: str = Field(..., min_length=1, max_length=30)
     categoria_id: int
     nombre: str = Field(..., min_length=1, max_length=100)
-    precio_venta: float = Field(..., gt=0)
-    precio_compra: float = Field(..., ge=0)
+    precio_venta: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    precio_compra: Decimal = Field(..., ge=0, max_digits=12, decimal_places=2)
     stock: int = Field(default=0, ge=0)
     stock_minimo: int = Field(default=0, ge=0)
 
@@ -30,8 +31,8 @@ class ProductoCreate(BaseModel):
 class ProductoUpdate(BaseModel):
     categoria_id: int | None = None
     nombre: str | None = Field(default=None, min_length=1, max_length=100)
-    precio_venta: float | None = Field(default=None, gt=0)
-    precio_compra: float | None = Field(default=None, ge=0)
+    precio_venta: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+    precio_compra: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
     stock_minimo: int | None = Field(default=None, ge=0)
 
 
@@ -70,33 +71,24 @@ def listar_categorias(db: Session = Depends(obtener_db)):
 
 @router.put("/categorias/{categoria_id}")
 def actualizar_categoria(categoria_id: int, payload: CategoriaCreate, db: Session = Depends(obtener_db)):
-    try:
-        categoria = servicio.actualizar_categoria(db, categoria_id, payload.nombre)
-    except ex.NoEncontradoError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+    categoria = servicio.actualizar_categoria(db, categoria_id, payload.nombre)
     return {"id_categoria": categoria.id_categoria, "nombre": categoria.nombre}
 
 
 @router.delete("/categorias/{categoria_id}", status_code=status.HTTP_204_NO_CONTENT)
 def eliminar_categoria(categoria_id: int, db: Session = Depends(obtener_db)):
-    try:
-        servicio.eliminar_categoria(db, categoria_id)
-    except ex.NoEncontradoError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+    servicio.eliminar_categoria(db, categoria_id)
     return None
 
 
 # --- Productos ---
 @router.post("", status_code=status.HTTP_201_CREATED)
 def crear_producto(payload: ProductoCreate, db: Session = Depends(obtener_db)):
-    try:
-        producto = servicio.crear_producto(
-            db, codigo=payload.codigo, nombre=payload.nombre, id_categoria=payload.categoria_id,
-            precio_compra=payload.precio_compra, precio_venta=payload.precio_venta,
-            existencia=payload.stock, existencia_minima=payload.stock_minimo,
-        )
-    except ex.ReglaNegocioError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+    producto = servicio.crear_producto(
+        db, codigo=payload.codigo, nombre=payload.nombre, id_categoria=payload.categoria_id,
+        precio_compra=payload.precio_compra, precio_venta=payload.precio_venta,
+        existencia=payload.stock, existencia_minima=payload.stock_minimo,
+    )
     return _producto_a_dict(producto)
 
 
@@ -108,61 +100,38 @@ def listar_productos(categoria_id: int | None = Query(default=None), db: Session
 
 @router.get("/{producto_id}")
 def obtener_producto(producto_id: int, db: Session = Depends(obtener_db)):
-    try:
-        producto = servicio.obtener_producto(db, producto_id)
-    except ex.NoEncontradoError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
-    return _producto_a_dict(producto)
+    return _producto_a_dict(servicio.obtener_producto(db, producto_id))
 
 
 @router.put("/{producto_id}")
 def actualizar_producto(producto_id: int, payload: ProductoUpdate, db: Session = Depends(obtener_db)):
-    cambios = {
-        "id_categoria": payload.categoria_id,
-        "nombre": payload.nombre,
-        "precio_venta": payload.precio_venta,
-        "precio_compra": payload.precio_compra,
-        "existencia_minima": payload.stock_minimo,
-    }
-    try:
-        producto = servicio.actualizar_producto(db, producto_id, **cambios)
-    except ex.NoEncontradoError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+    producto = servicio.actualizar_producto(
+        db, producto_id,
+        id_categoria=payload.categoria_id,
+        nombre=payload.nombre,
+        precio_venta=payload.precio_venta,
+        precio_compra=payload.precio_compra,
+        existencia_minima=payload.stock_minimo,
+    )
     return _producto_a_dict(producto)
 
 
 @router.delete("/{producto_id}", status_code=status.HTTP_204_NO_CONTENT)
 def eliminar_producto(producto_id: int, db: Session = Depends(obtener_db)):
-    try:
-        servicio.eliminar_producto(db, producto_id)
-    except ex.NoEncontradoError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+    servicio.eliminar_producto(db, producto_id)
     return None
 
 
 # --- Consulta y ajuste de stock ---
 @router.get("/{producto_id}/stock")
 def consultar_stock(producto_id: int, db: Session = Depends(obtener_db)):
-    try:
-        existencia = servicio.consultar_stock(db, producto_id)
-    except ex.NoEncontradoError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
-    return {"producto_id": producto_id, "stock_actual": existencia}
+    return {"producto_id": producto_id, "stock_actual": servicio.consultar_stock(db, producto_id)}
 
 
 @router.post("/{producto_id}/stock/ajustar")
 def ajustar_stock(producto_id: int, payload: AjusteStockRequest, db: Session = Depends(obtener_db)):
-    try:
-        producto = servicio.ajustar_stock(db, producto_id, payload.cantidad, payload.tipo, payload.motivo)
-    except ex.NoEncontradoError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
-    except ex.ReglaNegocioError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    return {
-        "mensaje": "Stock ajustado",
-        "producto_id": producto_id,
-        "stock_actual": producto.existencia,
-    }
+    producto = servicio.ajustar_stock(db, producto_id, payload.cantidad, payload.tipo, payload.motivo)
+    return {"mensaje": "Stock ajustado", "producto_id": producto_id, "stock_actual": producto.existencia}
 
 
 # --- Reposición inteligente ---

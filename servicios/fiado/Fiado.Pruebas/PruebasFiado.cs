@@ -294,4 +294,76 @@ public class PruebasFiado
         Assert.Equal(1000m, r.LimiteAnterior);
         Assert.Equal(5000m, r.LimiteNuevo);
     }
+
+    // ------------------------------------------------------------------
+    // Dinero y errores (revisión externa)
+    // ------------------------------------------------------------------
+    [Fact]
+    public async Task AbonoConMasDeDosDecimales_SeRechaza_YNoGuardaNada()
+    {
+        var e = new EscenarioPrueba();
+        var cliente = e.CrearCliente("Pura", limite: 1000m);
+        e.AgregarFiadoAntiguo(cliente.IdCliente, 20m, haceDias: 1);
+
+        var error = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
+            e.Fiado.RegistrarAbonoAsync(new RegistrarAbonoDto { IdUsuario = IdEmpleado, IdCliente = cliente.IdCliente, Monto = 1.999m }));
+
+        Assert.Equal(CodigosError.AbonoInvalido, error.Codigo);
+        Assert.Equal(20m, await e.Fiado.CalcularSaldoAsync(cliente.IdCliente));
+    }
+
+    [Fact]
+    public async Task LimiteConMasDeDosDecimales_SeRechaza()
+    {
+        var e = new EscenarioPrueba();
+        var cliente = e.CrearCliente("Tomás", limite: 1000m);
+
+        var error = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
+            e.Clientes.DefinirLimiteAsync(cliente.IdCliente,
+                new DefinirLimiteDto { IdUsuario = IdDueno, NuevoLimite = 1500.005m }));
+
+        Assert.Equal(CodigosError.DatosInvalidos, error.Codigo);
+    }
+
+    [Fact]
+    public async Task VentaConProductoNulo_DaErrorDeDatos_NoUnErrorInterno()
+    {
+        var e = new EscenarioPrueba();
+        var cliente = e.CrearCliente("Nelson", limite: 1000m);
+        var datos = Venta(cliente.IdCliente, IdArroz, 1);
+        datos.Productos.Add(null!);
+
+        var error = await Assert.ThrowsAsync<ReglaNegocioException>(() => e.Fiado.FiarVentaAsync(datos));
+
+        Assert.Equal(CodigosError.DatosInvalidos, error.Codigo);
+    }
+
+    [Fact]
+    public async Task AutorizadorQueNoExiste_DaAutorizacionInvalida()
+    {
+        var e = new EscenarioPrueba();
+        var cliente = e.CrearCliente("Ramón", limite: 1000m);
+        e.AgregarFiadoAntiguo(cliente.IdCliente, 900m, haceDias: 2);
+
+        var error = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
+            e.Fiado.FiarVentaAsync(Venta(cliente.IdCliente, IdAceite, 1, autoriza: 999)));
+
+        Assert.Equal(CodigosError.AutorizacionInvalida, error.Codigo);
+        Assert.Equal(403, error.EstadoHttp);
+    }
+
+    [Fact]
+    public async Task EditarSinEnviarActivo_NoReactivaAUnClienteDesactivado()
+    {
+        var e = new EscenarioPrueba();
+        var cliente = e.CrearCliente("Altagracia", limite: 1000m);
+        cliente.Activo = false;
+        e.Db.SaveChanges();
+
+        var r = await e.Clientes.EditarAsync(cliente.IdCliente,
+            new EditarClienteDto { IdUsuario = IdEmpleado, Nombre = "Altagracia Peña" });
+
+        Assert.False(r.Activo);
+        Assert.Equal("Altagracia Peña", r.Nombre);
+    }
 }

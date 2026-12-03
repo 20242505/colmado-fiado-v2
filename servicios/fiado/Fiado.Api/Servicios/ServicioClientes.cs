@@ -31,9 +31,14 @@ public class ServicioClientes
         if (!string.IsNullOrWhiteSpace(buscar))
         {
             var texto = buscar.Trim().ToLower();
-            consulta = consulta.Where(c => c.Nombre.ToLower().Contains(texto)
-                                        || (c.Telefono != null && c.Telefono.Contains(texto))
-                                        || (c.Cedula != null && c.Cedula.Contains(texto)));
+            consulta = _db.Database.IsRelational()
+                // En SQL Server, sin distinguir mayúsculas ni tildes: "maria" encuentra "María".
+                ? consulta.Where(c => EF.Functions.Collate(c.Nombre, "Latin1_General_CI_AI").Contains(texto)
+                                   || (c.Telefono != null && c.Telefono.Contains(texto))
+                                   || (c.Cedula != null && c.Cedula.Contains(texto)))
+                : consulta.Where(c => c.Nombre.ToLower().Contains(texto)
+                                   || (c.Telefono != null && c.Telefono.Contains(texto))
+                                   || (c.Cedula != null && c.Cedula.Contains(texto)));
         }
 
         var clientes = await consulta.OrderBy(c => c.Nombre).ToListAsync();
@@ -82,7 +87,7 @@ public class ServicioClientes
         cliente.Cedula = Limpiar(datos.Cedula);
         cliente.Telefono = Limpiar(datos.Telefono);
         cliente.Direccion = Limpiar(datos.Direccion);
-        cliente.Activo = datos.Activo;
+        if (datos.Activo is not null) cliente.Activo = datos.Activo.Value;
         await _db.SaveChangesAsync();
 
         return ServicioFiado.CrearClienteDto(cliente, await _fiado.CalcularSaldoAsync(idCliente));
@@ -97,6 +102,8 @@ public class ServicioClientes
         var nuevoLimite = datos.NuevoLimite!.Value;
         if (nuevoLimite < 0)
             throw ReglaNegocioException.DatosInvalidos("El límite no puede ser negativo.");
+        if (decimal.Round(nuevoLimite, 2) != nuevoLimite)
+            throw ReglaNegocioException.DatosInvalidos("El límite no puede tener más de 2 decimales.");
 
         var limiteAnterior = cliente.LimiteCredito;
         cliente.LimiteCredito = nuevoLimite;

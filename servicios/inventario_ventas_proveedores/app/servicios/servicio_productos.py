@@ -1,4 +1,5 @@
 # Responsable: Miguelangel. Logica de negocio: categorias, productos y stock.
+from decimal import Decimal
 from sqlalchemy.orm import Session
 from app.modelos import Categoria, Producto
 from app.servicios.excepciones import NoEncontradoError, ReglaNegocioError
@@ -35,7 +36,7 @@ def eliminar_categoria(db: Session, categoria_id: int) -> None:
 
 
 def crear_producto(db: Session, codigo: str, nombre: str, id_categoria: int,
-                    precio_compra: float, precio_venta: float,
+                    precio_compra: Decimal, precio_venta: Decimal,
                     existencia: int = 0, existencia_minima: int = 0) -> Producto:
     if db.get(Categoria, id_categoria) is None:
         raise ReglaNegocioError("La categoria indicada no existe")
@@ -66,6 +67,8 @@ def obtener_producto(db: Session, producto_id: int) -> Producto:
 
 def actualizar_producto(db: Session, producto_id: int, **cambios) -> Producto:
     producto = obtener_producto(db, producto_id)
+    if cambios.get("id_categoria") is not None and db.get(Categoria, cambios["id_categoria"]) is None:
+        raise ReglaNegocioError("La categoria indicada no existe")
     for campo, valor in cambios.items():
         if valor is not None:
             setattr(producto, campo, valor)
@@ -89,7 +92,8 @@ def ajustar_stock(db: Session, producto_id: int, cantidad: int, tipo: str, motiv
     if tipo == "SALIDA":
         if producto.existencia < cantidad:
             raise ReglaNegocioError(
-                f"Stock insuficiente: hay {producto.existencia}, se pidieron {cantidad}"
+                f"Stock insuficiente: hay {producto.existencia}, se pidieron {cantidad}",
+                codigo="SIN_EXISTENCIA", estado=409,
             )
         producto.existencia -= cantidad
     else:

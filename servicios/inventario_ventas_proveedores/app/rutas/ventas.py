@@ -1,19 +1,19 @@
 # Responsable: Miguelangel. Endpoints de ventas de contado (no fiado; eso es Fiado.Api).
-from fastapi import APIRouter, Depends, HTTPException, status
+# Los errores de negocio los convierte main.py en {codigo, mensaje}.
+from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.datos import obtener_db
-from app.servicios import excepciones as ex
 from app.servicios import servicio_ventas as servicio
 
 router = APIRouter(prefix="/ventas", tags=["Ventas de Contado"])
 
 
 class DetalleVentaItem(BaseModel):
+    """El precio no se envía: el servicio usa el precio_venta guardado en la base."""
     producto_id: int
     cantidad: int = Field(..., gt=0)
-    precio_unitario: float | None = Field(default=None, gt=0)
 
 
 class VentaContadoCreate(BaseModel):
@@ -37,18 +37,13 @@ def _venta_a_dict(venta):
 def registrar_venta_contado(payload: VentaContadoCreate, db: Session = Depends(obtener_db)):
     """
     Registra una venta de contado con su detalle y descuenta el stock de cada producto
-    dentro de la misma transacción.
+    dentro de la misma transacción. Si un producto viene en varias líneas, se suman.
     """
-    try:
-        venta = servicio.registrar_venta_contado(
-            db, usuario_id=payload.usuario_id,
-            items=[item.model_dump() for item in payload.items],
-            observacion=payload.observacion,
-        )
-    except ex.NoEncontradoError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
-    except ex.ReglaNegocioError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+    venta = servicio.registrar_venta_contado(
+        db, usuario_id=payload.usuario_id,
+        items=[item.model_dump() for item in payload.items],
+        observacion=payload.observacion,
+    )
     return _venta_a_dict(venta)
 
 
@@ -59,8 +54,4 @@ def listar_ventas(db: Session = Depends(obtener_db)):
 
 @router.get("/{venta_id}")
 def obtener_venta(venta_id: int, db: Session = Depends(obtener_db)):
-    try:
-        venta = servicio.obtener_venta(db, venta_id)
-    except ex.NoEncontradoError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
-    return _venta_a_dict(venta)
+    return _venta_a_dict(servicio.obtener_venta(db, venta_id))

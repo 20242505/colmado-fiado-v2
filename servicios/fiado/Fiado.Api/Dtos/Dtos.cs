@@ -46,8 +46,8 @@ public class EditarClienteDto
     [StringLength(20)] public string? Telefono { get; set; }
     [StringLength(200)] public string? Direccion { get; set; }
 
-    /// <summary>false = cliente inactivo (no puede recibir fiado nuevo).</summary>
-    public bool Activo { get; set; } = true;
+    /// <summary>false = cliente inactivo (no puede recibir fiado nuevo). Si no se envía, no cambia.</summary>
+    public bool? Activo { get; set; }
 }
 
 /// <summary>Datos para cambiar el límite de crédito (CU-F05). Solo el dueño.</summary>

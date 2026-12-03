@@ -8,7 +8,8 @@ Responsable: Eddian Hernández. Código: [`servicios/fiado/`](../servicios/fiado
 - **CORS:** habilitado para el front servido con Live Server: `http://localhost:5500` y `http://127.0.0.1:5500`.
 - **Base de datos:** el servicio lee la conexión de la variable `DATABASE_URL` (ver [guia_equipo.md](guia_equipo.md)).
 - **Fechas:** ISO 8601 en UTC (`2026-11-27T14:30:00Z`). El front las convierte a hora local.
-- **Montos:** números con 2 decimales (`1140.00`).
+- **Montos:** números con 2 decimales como máximo (`1140.00`). Un abono o límite con más decimales (`1.999`) se rechaza con 400.
+- **Búsqueda:** `buscar` no distingue mayúsculas ni tildes (`maria` encuentra `María`).
 
 ## Quién hace la petición
 
@@ -28,6 +29,7 @@ Todos los errores de reglas de negocio tienen la misma forma:
 | 403 | `PERMISO_DENEGADO`, `AUTORIZACION_INVALIDA` |
 | 404 | `NO_ENCONTRADO` |
 | 409 | `LIMITE_EXCEDIDO`, `SIN_EXISTENCIA`, `CLIENTE_INACTIVO`, `DATOS_INVALIDOS` (cédula repetida) |
+| 500 | `ERROR_INTERNO` (error no previsto; el detalle queda solo en la consola del servidor) |
 
 Si falta un campo obligatorio o tiene formato incorrecto, ASP.NET responde **400** con `errors` por campo (formato estándar *ProblemDetails*), con los mensajes en español.
 
@@ -103,7 +105,7 @@ Salida `201 Created` (cabecera `Location: /api/clientes/11`):
 
 ## PUT `/api/clientes/{id}` — Editar cliente
 
-Entrada: `idUsuario`, `nombre`, `cedula`, `telefono`, `direccion`, `activo` (bool). No cambia el límite.
+Entrada: `idUsuario`, `nombre`, `cedula`, `telefono`, `direccion`, `activo` (bool, opcional: si no se envía, el cliente sigue activo o inactivo como estaba). No cambia el límite.
 
 ```json
 { "idUsuario": 2, "nombre": "Pedro Sánchez", "telefono": "829-555-0000", "direccion": "C/ 3 #5", "activo": true }

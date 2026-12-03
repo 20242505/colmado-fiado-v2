@@ -5,6 +5,7 @@
 using System.Reflection;
 using Fiado.Api.Controladores;
 using Fiado.Api.Datos;
+using Fiado.Api.Dtos;
 using Fiado.Api.Servicios;
 using Microsoft.EntityFrameworkCore;
 
@@ -63,11 +64,26 @@ builder.Services.AddSwaggerGen(opciones =>
 
 var app = builder.Build();
 
+// CORS va primero para que también las respuestas de error lleven sus cabeceras
+// (si no, el navegador muestra "bloqueado por CORS" en vez del mensaje).
+app.UseCors("PermitirFront");
+
+// Cualquier error no previsto (no ReglaNegocioException) sale como {codigo, mensaje}:
+// el detalle queda en la consola del servidor y el cliente no ve el stack trace.
+app.UseExceptionHandler(errores => errores.Run(async contexto =>
+{
+    contexto.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    await contexto.Response.WriteAsJsonAsync(new ErrorDto
+    {
+        Codigo = "ERROR_INTERNO",
+        Mensaje = "Ocurrió un error inesperado en el servicio de fiado."
+    });
+}));
+
 // Swagger siempre activo para que el equipo vea y pruebe los endpoints.
 app.UseSwagger();
 app.UseSwaggerUI();
 
-app.UseCors("PermitirFront");
 app.MapControllers();
 
 // La raíz redirige a Swagger.
