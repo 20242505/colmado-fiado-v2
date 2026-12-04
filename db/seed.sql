@@ -40,11 +40,12 @@ INSERT INTO roles (id_rol, nombre, descripcion) VALUES
 (2, N'empleado', N'Cajero: vende y fía dentro del límite del cliente');
 SET IDENTITY_INSERT roles OFF;
 
--- clave_hash es un marcador: el módulo de login definirá cómo se guardan las claves.
+-- clave_hash: PBKDF2-SHA256 con sal (ver servicios/cierre_usuarios/app/servicios/servicio_usuarios.py).
+-- Claves de demostración: rafael / rafael123 (dueño), kelvin / kelvin123 (empleado).
 SET IDENTITY_INSERT usuarios ON;
 INSERT INTO usuarios (id_usuario, nombre, nombre_usuario, clave_hash, id_rol) VALUES
-(1, N'Rafael Cruz',     N'rafael', N'PENDIENTE_DEFINIR_HASH', 1),
-(2, N'Kelvin Martínez', N'kelvin', N'PENDIENTE_DEFINIR_HASH', 2);
+(1, N'Rafael Cruz',     N'rafael', N'pbkdf2_sha256$200000$2f5886c6521549b71f137eded221b621$7f2151588677ac4eb6b84159a391dce1ab3753010a2eb23f28c3c66b858766ad', 1),
+(2, N'Kelvin Martínez', N'kelvin', N'pbkdf2_sha256$200000$f5952b765b40ee7eaa35b51a63edd8c5$b0efd42bf0cceebcee57e7bfd0222cde940c823391d88c260a0b4d86d6ed5429', 2);
 SET IDENTITY_INSERT usuarios OFF;
 
 -- ---------------- Clientes ----------------

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Inicio de sesión de demostración para Colmado Fiado."
+      content="Inicio de sesión de Colmado Fiado."
     />
     <title>Iniciar sesión · Colmado Fiado</title>
     <link rel="stylesheet" href="css/base.css" />
@@ -110,10 +110,7 @@
             >
               <circle cx="12" cy="12" r="9" />
               <path d="M12 8v4M12 16h.01" /></svg
-            ><span
-              >Las credenciales de demostración son <strong>demo</strong> y
-              <strong>colmado-demo</strong>.</span
-            >
+            ><span id="loginAlertText">Usuario o contraseña incorrectos.</span>
           </div>
           <form id="loginForm" method="post">
             <div class="field">
@@ -195,19 +192,9 @@
           </form>
           <div class="demo-access">
             <span
-              >Usa el usuario <strong>demo</strong> y la contraseña
-              <strong>colmado-demo</strong>, o entra directamente.</span
-            ><a class="btn secondary" id="demoLink" href="inventario.html">
-              <svg
-                class="icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-              >
-                <path d="M8 2h8l4 4v16H4V2h4Z" />
-                <path d="M8 2v6h8V2M8 14h8M8 18h5" /></svg
-              >Entrar en modo demostración
-            </a>
+              >Usuarios de prueba: <strong>rafael</strong> / <strong>rafael123</strong> (dueño) y
+              <strong>kelvin</strong> / <strong>kelvin123</strong> (empleado).</span
+            >
           </div>
           <p class="support">
             ¿Problemas para ingresar? Contacta al propietario del negocio.

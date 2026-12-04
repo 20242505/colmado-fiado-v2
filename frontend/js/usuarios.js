@@ -1,45 +1,31 @@
-/* Responsable: Pedro Eusebio. Gestión de usuarios de demostración. */
+/* Responsable: Pedro Eusebio. Gestión de usuarios (servicio de usuarios, puerto 5003). */
 (() => {
   "use strict";
 
-  const { formatDate, initials, setModal, today, toast } = ColmadoUI;
+  const { API, api, session, formatDate, initials, setModal, toast } = ColmadoUI;
   const el = (id) => document.getElementById(id);
   const roles = { dueno: "Propietario", empleado: "Empleado" };
-  const users = [
-    {
-      id: 1,
-      nombre: "Pedro Eusebio",
-      usuario: "pedro",
-      rol: "dueno",
-      activo: true,
-      fecha: "2026-08-12",
-    },
-    {
-      id: 2,
-      nombre: "Ana Martínez",
-      usuario: "ana.caja",
-      rol: "empleado",
-      activo: true,
-      fecha: "2026-09-03",
-    },
-    {
-      id: 3,
-      nombre: "José Ramírez",
-      usuario: "jose.turno",
-      rol: "empleado",
-      activo: true,
-      fecha: "2026-10-18",
-    },
-    {
-      id: 4,
-      nombre: "Laura Gómez",
-      usuario: "laura",
-      rol: "empleado",
-      activo: false,
-      fecha: "2026-07-21",
-    },
-  ];
-  let nextId = users.length + 1;
+  let users = [];
+  const yo = session();
+
+  // La API usa nombre_usuario / fecha_creacion; la tabla usa usuario / fecha.
+  const fromApi = (u) => ({
+    id: u.id_usuario,
+    nombre: u.nombre,
+    usuario: u.nombre_usuario,
+    rol: u.rol,
+    activo: u.activo,
+    fecha: u.fecha_creacion,
+  });
+
+  async function load() {
+    try {
+      users = (await api(`${API.cierre}/usuarios`)).map(fromApi);
+      render();
+    } catch (error) {
+      toast("No se cargaron los usuarios", error.message, "error");
+    }
+  }
 
   function render() {
     const query = el("userSearch").value.trim().toLocaleLowerCase("es");
@@ -136,7 +122,7 @@
     (button || el("userSearch")).focus();
   }
 
-  function toggleUser(user) {
+  async function toggleUser(user) {
     const changes = { rol: user.rol, activo: !user.activo };
     if (removesLastOwner(user, changes)) {
       toast(
@@ -146,13 +132,18 @@
       );
       return;
     }
-    user.activo = changes.activo;
-    render();
+    try {
+      await api(`${API.cierre}/usuarios/${user.id}`, {
+        method: "PUT",
+        body: { id_usuario: yo.id_usuario, activo: changes.activo },
+      });
+    } catch (error) {
+      toast("No se pudo cambiar", error.message, "error");
+      return;
+    }
+    await load();
     restoreRowFocus(user.id, ".status-toggle");
-    toast(
-      user.activo ? "Usuario activado" : "Usuario desactivado",
-      "El cambio dura hasta recargar la página.",
-    );
+    toast(changes.activo ? "Usuario activado" : "Usuario desactivado", user.nombre);
   }
 
   el("userRows").addEventListener("click", (event) => {
@@ -176,7 +167,7 @@
       visible ? "Ocultar contraseña" : "Mostrar contraseña",
     );
   });
-  el("userForm").addEventListener("submit", (event) => {
+  el("userForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const id = Number(el("userId").value);
     const user = users.find((item) => item.id === id);
@@ -186,22 +177,9 @@
       rol: el("userRole").value,
       activo: el("userActive").checked,
     };
+    const clave = el("userPassword").value;
     if (!changes.nombre || !changes.usuario) {
       toast("Completa los campos", "Indica el nombre y el usuario.", "error");
-      return;
-    }
-    if (
-      users.some(
-        (item) =>
-          item.id !== id &&
-          item.usuario.toLowerCase() === changes.usuario.toLowerCase(),
-      )
-    ) {
-      toast(
-        "Usuario repetido",
-        "Ese nombre de usuario ya está en uso.",
-        "error",
-      );
       return;
     }
     if (removesLastOwner(user, changes)) {
@@ -212,14 +190,32 @@
       );
       return;
     }
-    if (user) Object.assign(user, changes);
-    else users.unshift({ ...changes, id: nextId++, fecha: today() });
+    const body = {
+      id_usuario: yo.id_usuario,
+      nombre: changes.nombre,
+      nombre_usuario: changes.usuario,
+      rol: changes.rol,
+    };
+    try {
+      if (user) {
+        await api(`${API.cierre}/usuarios/${id}`, {
+          method: "PUT",
+          body: { ...body, activo: changes.activo, clave: clave || null },
+        });
+      } else {
+        await api(`${API.cierre}/usuarios`, { method: "POST", body: { ...body, clave } });
+      }
+    } catch (error) {
+      // Repetido, clave corta, no eres dueño... el mensaje viene del servicio.
+      toast("No se guardó", error.message, "error");
+      return;
+    }
 
     el("userPassword").value = "";
     setModal(el("userModal"), false);
-    render();
+    await load();
     if (id) restoreRowFocus(id, ".edit-user");
-    toast("Usuario guardado", "El cambio dura hasta recargar la página.");
+    toast("Usuario guardado", `${changes.nombre} ya puede iniciar sesión con su usuario.`);
   });
 
   const tabs = [el("usersTab"), el("permissionsTab")];
@@ -249,5 +245,9 @@
     });
   });
   selectTab(tabs[0]);
-  render();
+  if (yo?.rolClave !== "dueno") {
+    el("newUserButton").disabled = true;
+    toast("Solo lectura", "Solo el dueño puede crear o cambiar usuarios.", "error");
+  }
+  load();
 })();

@@ -93,6 +93,40 @@
     }
   };
 
+  // Direcciones de los tres servicios (ver README).
+  const API = {
+    fiado: "http://localhost:5001/api",
+    inventario: "http://localhost:5002",
+    cierre: "http://localhost:5003",
+  };
+
+  // fetch con JSON. Si el servicio responde error ({codigo, mensaje}), lanza un Error con ese mensaje.
+  const api = async (url, options = {}) => {
+    let response;
+    try {
+      response = await fetch(url, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...options.headers },
+        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      });
+    } catch (_) {
+      throw new Error("No se pudo conectar con el servicio. ¿Está encendido?");
+    }
+    const data = response.status === 204 ? null : await response.json().catch(() => null);
+    if (!response.ok) {
+      const error = new Error(data?.mensaje || `Error ${response.status}`);
+      error.codigo = data?.codigo;
+      throw error;
+    }
+    return data;
+  };
+
+  // Toda página menos login exige haber iniciado sesión.
+  const onLoginPage = /login\.html$/.test(location.pathname);
+  if (!onLoginPage && !session()) {
+    location.replace("login.html");
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     const menu = document.querySelector("[data-menu-toggle]");
     const sidebar = document.querySelector(".sidebar");
@@ -194,6 +228,9 @@
   });
 
   window.ColmadoUI = {
+    API,
+    api,
+    session,
     formatDate,
     formatMoney,
     initials,

@@ -1,1 +1,2 @@
-# Responsable: por definir. Rutas/endpoints HTTP (login, usuarios, cierre diario, gastos).
+# Responsable: Pedro Eusebio. Rutas/endpoints HTTP (login, usuarios, cierre diario, gastos).
+from app.rutas import cierres, usuarios

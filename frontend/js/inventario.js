@@ -1,100 +1,47 @@
-/* Responsable: Pedro Eusebio. Inventario de demostración. */
+/* Responsable: Pedro Eusebio. Inventario (servicio de inventario, puerto 5002). */
 (() => {
   "use strict";
 
-  const { formatMoney, setModal, today, toast } = ColmadoUI;
+  const { API, api, formatMoney, setModal, today, toast } = ColmadoUI;
   const el = (id) => document.getElementById(id);
-  let products = [
-    {
-      id: 1,
-      codigo: "ARR-001",
-      nombre: "Arroz selecto 1 lb",
-      categoria: "Comestibles",
-      precioCompra: 31,
-      precioVenta: 42,
-      existencia: 38,
-      minimo: 12,
-      activo: true,
-    },
-    {
-      id: 2,
-      codigo: "ACE-004",
-      nombre: "Aceite vegetal 16 oz",
-      categoria: "Comestibles",
-      precioCompra: 82,
-      precioVenta: 105,
-      existencia: 7,
-      minimo: 10,
-      activo: true,
-    },
-    {
-      id: 3,
-      codigo: "LEC-002",
-      nombre: "Leche entera 1 L",
-      categoria: "Lácteos",
-      precioCompra: 64,
-      precioVenta: 82,
-      existencia: 0,
-      minimo: 8,
-      activo: true,
-    },
-    {
-      id: 4,
-      codigo: "JAB-011",
-      nombre: "Jabón de cuaba",
-      categoria: "Limpieza",
-      precioCompra: 24,
-      precioVenta: 35,
-      existencia: 19,
-      minimo: 6,
-      activo: true,
-    },
-    {
-      id: 5,
-      codigo: "REF-008",
-      nombre: "Refresco cola 2 L",
-      categoria: "Bebidas",
-      precioCompra: 68,
-      precioVenta: 90,
-      existencia: 9,
-      minimo: 9,
-      activo: true,
-    },
-    {
-      id: 6,
-      codigo: "HUE-001",
-      nombre: "Cartón de huevos (30 ud.)",
-      categoria: "Comestibles",
-      precioCompra: 215,
-      precioVenta: 265,
-      existencia: 14,
-      minimo: 5,
-      activo: true,
-    },
-    {
-      id: 7,
-      codigo: "CAF-003",
-      nombre: "Café molido 1/2 lb",
-      categoria: "Bebidas",
-      precioCompra: 118,
-      precioVenta: 145,
-      existencia: 23,
-      minimo: 8,
-      activo: true,
-    },
-    {
-      id: 8,
-      codigo: "DET-006",
-      nombre: "Detergente en polvo 500 g",
-      categoria: "Limpieza",
-      precioCompra: 72,
-      precioVenta: 95,
-      existencia: 5,
-      minimo: 7,
-      activo: true,
-    },
-  ];
-  let nextId = products.length + 1;
+  let products = [];
+  let categoryIds = new Map(); // nombre de categoría -> id_categoria
+
+  async function load() {
+    try {
+      const [productos, categorias] = await Promise.all([
+        api(`${API.inventario}/productos`),
+        api(`${API.inventario}/productos/categorias`),
+      ]);
+      categoryIds = new Map(categorias.data.map((c) => [c.nombre, c.id_categoria]));
+      const names = new Map(categorias.data.map((c) => [c.id_categoria, c.nombre]));
+      products = productos.data.map((p) => ({
+        id: p.id_producto,
+        codigo: p.codigo,
+        nombre: p.nombre,
+        categoria: names.get(p.id_categoria) || "Sin categoría",
+        precioCompra: p.precio_compra,
+        precioVenta: p.precio_venta,
+        existencia: p.existencia,
+        minimo: p.existencia_minima,
+        activo: p.activo,
+      }));
+    } catch (error) {
+      toast("No se cargó el inventario", error.message, "error");
+    }
+    updateCategories();
+    render();
+  }
+
+  // Si la categoría escrita no existe todavía, se crea.
+  async function categoryId(name) {
+    if (categoryIds.has(name)) return categoryIds.get(name);
+    const created = await api(`${API.inventario}/productos/categorias`, {
+      method: "POST",
+      body: { nombre: name },
+    });
+    return created.id_categoria;
+  }
 
   function stockStatus(product) {
     if (product.existencia === 0)
@@ -106,7 +53,7 @@
 
   function updateCategories() {
     const categories = [
-      ...new Set(products.map((product) => product.categoria)),
+      ...new Set([...categoryIds.keys(), ...products.map((p) => p.categoria)]),
     ].sort();
     const filter = el("categoryFilter");
     const selected = filter.value;
@@ -192,6 +139,7 @@
       : "Nuevo producto";
     el("productId").value = product?.id ?? "";
     el("productCode").value = product?.codigo ?? "";
+    el("productCode").readOnly = Boolean(product); // el código no se cambia después de creado
     el("productName").value = product?.nombre ?? "";
     el("categoryName").value = product?.categoria ?? "";
     el("purchasePrice").value = product?.precioCompra ?? "";
@@ -212,7 +160,7 @@
   el("searchInput").addEventListener("input", render);
   el("categoryFilter").addEventListener("change", render);
   el("stockFilter").addEventListener("change", render);
-  el("productForm").addEventListener("submit", (event) => {
+  el("productForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const id = Number(el("productId").value);
     const codigo = el("productCode").value.trim();
@@ -226,44 +174,47 @@
       );
       return;
     }
-    if (
-      products.some(
-        (product) =>
-          product.id !== id &&
-          product.codigo.toUpperCase() === codigo.toUpperCase(),
-      )
-    ) {
-      toast(
-        "Código repetido",
-        "Ya existe un producto con ese código.",
-        "error",
-      );
+    const existencia = el("productStock").valueAsNumber;
+    const body = {
+      nombre,
+      precio_compra: el("purchasePrice").valueAsNumber,
+      precio_venta: el("salePrice").valueAsNumber,
+      stock_minimo: el("minStock").valueAsNumber,
+    };
+    try {
+      body.categoria_id = await categoryId(categoria);
+      if (id) {
+        await api(`${API.inventario}/productos/${id}`, { method: "PUT", body });
+        // La existencia no se edita directo: se registra como ajuste (entrada o salida) con su motivo.
+        const before = products.find((p) => p.id === id).existencia;
+        if (existencia !== before) {
+          await api(`${API.inventario}/productos/${id}/stock/ajustar`, {
+            method: "POST",
+            body: {
+              cantidad: Math.abs(existencia - before),
+              tipo: existencia > before ? "ENTRADA" : "SALIDA",
+              motivo: "Ajuste manual desde la pantalla de inventario",
+            },
+          });
+        }
+      } else {
+        await api(`${API.inventario}/productos`, {
+          method: "POST",
+          body: { ...body, codigo, stock: existencia },
+        });
+      }
+    } catch (error) {
+      toast("No se guardó", error.message, "error");
       return;
     }
-    const product = {
-      codigo,
-      nombre,
-      categoria,
-      precioCompra: el("purchasePrice").valueAsNumber,
-      precioVenta: el("salePrice").valueAsNumber,
-      existencia: el("productStock").valueAsNumber,
-      minimo: el("minStock").valueAsNumber,
-      activo: true,
-    };
-    if (id)
-      products = products.map((item) =>
-        item.id === id ? { ...product, id } : item,
-      );
-    else products.unshift({ ...product, id: nextId++ });
     setModal(el("productModal"), false);
-    updateCategories();
-    render();
+    await load();
     if (id)
       (
         el("productRows").querySelector(`[data-id="${id}"]`) ||
         el("newProductButton")
       ).focus();
-    toast("Producto guardado", "El cambio dura hasta recargar la página.");
+    toast("Producto guardado", nombre);
   });
 
   function csvCell(value) {
@@ -300,11 +251,11 @@
       new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }),
     );
     link.href = url;
-    link.download = `inventario-demo-${today()}.csv`;
+    link.download = `inventario-${today()}.csv`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  updateCategories();
-  render();
+  el("dataMode").textContent = "Datos reales";
+  load();
 })();

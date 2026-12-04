@@ -26,7 +26,7 @@ Un sistema que le da al colmadero control sobre el **fiado**, el **inventario** 
 | **Miguel Ángel** | Back end: inventario, ventas de contado y proveedores | Python o Java (a elegir) | `servicios/inventario_ventas_proveedores/`, `docs/casos_de_uso_inventario_ventas_proveedores.md` |
 | **Ian Lara** | Front end: fiado/clientes y caja; diagrama de casos de uso | HTML + CSS + JS | `frontend/clientes.html`, `frontend/estado_cuenta.html`, `frontend/venta_caja.html`, sus `frontend/css/*.css`, `docs/diagrama_casos_de_uso.md` |
 | **Pedro Eusebio** | Front end: inventario, cierre, login y usuarios; presentación del avance | HTML + CSS + JS | `frontend/inventario.html`, `frontend/cierre_diario.html`, `frontend/login.html`, `frontend/usuarios.html`, sus `frontend/css/*.css` y `frontend/js/*.js`, `docs/casos_de_uso_cierre_y_usuarios.md` |
-| **Por definir** | Back end: cierre diario y login/usuarios | Python o Java | `servicios/cierre_usuarios/` |
+| **Pedro Eusebio** | Back end: cierre diario, gastos y login/usuarios | Python (FastAPI) | `servicios/cierre_usuarios/` |
 
 ## Puertos fijos
 
@@ -35,7 +35,7 @@ Un sistema que le da al colmadero control sobre el **fiado**, el **inventario** 
 | Servicio de fiado (C#) | **5001** | `http://localhost:5001/swagger` |
 | Servicio de inventario, ventas y proveedores | **5002** | `http://localhost:5002` |
 | Servicio de cierre diario y usuarios | **5003** | `http://localhost:5003` |
-| Front end (Live Server de VS Code) | **5500** | `http://localhost:5500/frontend/clientes.html` |
+| Front end (Live Server de VS Code) | **5500** | `http://localhost:5500/frontend/login.html` |
 
 ## Estructura de carpetas
 
@@ -76,7 +76,7 @@ colmado-fiado/
     │   │   └── Controladores/          Rutas HTTP
     │   └── Fiado.Pruebas/              Pruebas xUnit
     ├── inventario_ventas_proveedores/  (Miguel) Python, puerto 5002
-    └── cierre_usuarios/                (por definir) puerto 5003: requirements.txt o pom.xml
+    └── cierre_usuarios/                (Pedro) Python, puerto 5003: login, usuarios, gastos y cierre
 ```
 
 ## Arquitectura
@@ -98,7 +98,7 @@ colmado-fiado/
 - **SQL Server 2022 en Docker.** Cada uno tiene el suyo para trabajar solo; cuando trabajan juntos, Eddian comparte su puerto **1433** por Live Share y todos usan la misma base, con los mismos datos en vivo. Todas las tablas están en `db/schema.sql`. Ningún servicio crea tablas por su cuenta; si alguien necesita un cambio, se pide a Eddian y se actualiza `schema.sql` y `docs/modelo_datos.md`.
 - **La conexión nunca va en el código:** cada servicio la lee de la variable de entorno `DATABASE_URL` (o del archivo `.env`, que git no sube). Contiene una cadena **ADO.NET** (`Server=localhost,1433;Initial Catalog=colmado;User ID=sa;Password=...;TrustServerCertificate=True;`). C# la usa tal cual; los servicios en Python (pyodbc) o Java (JDBC) deben armar su propia cadena con esos mismos datos.
 - **Un servicio REST por módulo**, cada uno en su carpeta, en su lenguaje y en su puerto fijo.
-- **Front en HTML, CSS y JavaScript** (sin frameworks). Las páginas llaman a las APIs con `fetch` y JSON. Hoy están conectadas las de fiado (clientes, estado de cuenta y caja); las de Pedro todavía usan datos de demostración.
+- **Front en HTML, CSS y JavaScript** (sin frameworks). Las páginas llaman a las APIs con `fetch` y JSON. Todas están conectadas a sus servicios. Toda página exige iniciar sesión (`login.html`); la sesión dice quién hace cada operación.
 
 ## Requisitos e instalación
 
@@ -112,7 +112,7 @@ colmado-fiado/
 | Python + pip | Servicio en Python (si se elige) | Miguel / responsable de cierre | 3.11 | `python --version` (Mac: `python3 --version`) |
 | JDK + Maven | Servicio en Java (si se elige) | Miguel / responsable de cierre | JDK 17, Maven 3.9 | `java -version` y `mvn -version` |
 | `sqlcmd` (cliente de SQL Server) | Cargar la base con el script y consultarla | Quien cargue la base (al menos Eddian) | 1.8 (la versión nueva, «go-sqlcmd») | `sqlcmd --version` |
-| ODBC Driver 18 for SQL Server | Que Python (pyodbc) se conecte a SQL Server | Solo si el servicio se hace en Python | 18 | Windows: aparece en «Orígenes de datos ODBC» → Controladores |
+| ODBC Driver 18 for SQL Server | Que Python (pyodbc) se conecte a SQL Server (si no está, los servicios usan el driver «SQL Server» que trae Windows) | Servicios en Python | 18 | Windows: aparece en «Orígenes de datos ODBC» → Controladores |
 | Docker Desktop | Correr SQL Server 2022 (la base de datos) | Todos los que corran un servicio (al menos Eddian) | 4.30 | `docker --version` |
 
 Descargas:
@@ -237,8 +237,13 @@ Para ver todo funcionando en tu computadora:
    .\venv\Scripts\python.exe -m uvicorn app.main:app --port 5002
    ```
    El puerto va siempre en el comando: sin `--port 5002`, uvicorn usa el 8000 y el front no lo encuentra. Abre `http://localhost:5002/docs` para ver sus endpoints.
-6. **Abrir el front end:** en VS Code, abre la carpeta `colmado-fiado`, clic derecho sobre `frontend/clientes.html` → **Open with Live Server**. Se abre en `http://localhost:5500/frontend/clientes.html` (o `127.0.0.1:5500`, que también está permitido en CORS).
-7. **Compartir por Live Share:** el anfitrión (Eddian) inicia Live Share, abre **Live Share → Shared Servers → Share Server…** y comparte el puerto **1433** (base de datos), el **5001** (fiado), el **5002** (inventario) y el **5500** (front). Los invitados apagan antes su propio SQL Server (`docker compose stop`) y luego usan `localhost:1433`, `http://localhost:5001/swagger` y `http://localhost:5500/...` como si corrieran en su propia computadora. Detalle en [docs/guia_equipo.md](docs/guia_equipo.md), pasos 3.2 y 5.
+6. **Correr el servicio de cierre y usuarios** (login, usuarios, gastos, cierre) desde `servicios/cierre_usuarios/`, con su `venv`:
+   ```powershell
+   .\venv\Scripts\python.exe -m uvicorn app.main:app --port 5003
+   ```
+   Usuarios de prueba (están en `db/seed.sql`): **rafael / rafael123** (dueño) y **kelvin / kelvin123** (empleado).
+7. **Abrir el front end:** en VS Code, abre la carpeta `colmado-fiado`, clic derecho sobre `frontend/login.html` → **Open with Live Server**. Se abre en `http://localhost:5500/frontend/login.html` (o `127.0.0.1:5500`, que también está permitido en CORS).
+8. **Compartir por Live Share:** el anfitrión (Eddian) inicia Live Share, abre **Live Share → Shared Servers → Share Server…** y comparte el puerto **1433** (base de datos), el **5001** (fiado), el **5002** (inventario), el **5003** (cierre y usuarios) y el **5500** (front). Los invitados apagan antes su propio SQL Server (`docker compose stop`) y luego usan `localhost:1433`, `http://localhost:5001/swagger` y `http://localhost:5500/...` como si corrieran en su propia computadora. Detalle en [docs/guia_equipo.md](docs/guia_equipo.md), pasos 3.2 y 5.
 
 **Pruebas del servicio de fiado** (no necesitan base de datos, usan una en memoria). Desde `servicios/fiado/`:
 
@@ -281,8 +286,8 @@ Repositorio privado en GitHub, una carpeta por persona, SQL Server en Docker com
 
 | Módulo | Caso de uso | Responsable |
 |---|---|---|
-| Usuarios | Iniciar sesión | Pedro (pantalla) / por definir (servicio) |
-| Usuarios | Gestionar usuarios y permisos | Pedro (pantalla) / por definir (servicio) |
+| Usuarios | CU-U01 Iniciar sesión | Pedro |
+| Usuarios | CU-U02 Gestionar usuarios | Pedro |
 | Fiado | CU-F01 Registrar cliente | **Eddian** (servicio) / Ian (pantalla) |
 | Fiado | CU-F02 Fiar una venta — *incluye* Verificar límite de crédito; *se extiende a* Rechazar por límite excedido | **Eddian** / Ian |
 | Fiado | CU-F03 Registrar abono de fiado | **Eddian** / Ian |
@@ -294,7 +299,7 @@ Repositorio privado en GitHub, una carpeta por persona, SQL Server en Docker com
 | Ventas e inventario | Consultar alertas de reposición | Miguel / Pedro |
 | Proveedores | Registrar compra a proveedor | Miguel |
 | Proveedores | Registrar pago a proveedor | Miguel |
-| Reportes | Registrar gasto | Pedro (pantalla) / por definir (servicio) |
-| Reportes | Realizar cierre diario — *incluye* Calcular ganancia | Pedro (pantalla) / por definir (servicio) |
+| Reportes | CU-C01 Registrar gasto | Pedro |
+| Reportes | CU-C02 Realizar cierre diario — *incluye* Calcular ganancia | Pedro |
 
-Detalle de los casos de fiado: [`docs/casos_de_uso_fiado.md`](docs/casos_de_uso_fiado.md).
+Detalle: [`docs/casos_de_uso_fiado.md`](docs/casos_de_uso_fiado.md), [`docs/casos_de_uso_inventario_ventas_proveedores.md`](docs/casos_de_uso_inventario_ventas_proveedores.md) y [`docs/casos_de_uso_cierre_y_usuarios.md`](docs/casos_de_uso_cierre_y_usuarios.md). Guía para explicar el proyecto: [`docs/guia_defensa.md`](docs/guia_defensa.md).
