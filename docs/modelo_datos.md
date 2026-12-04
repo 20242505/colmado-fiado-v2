@@ -1,7 +1,7 @@
 # Modelo de datos — Sistema para colmados
 
 Responsable: Eddian Hernández.
-Fuente de verdad: [`db/schema.sql`](../db/schema.sql). Base de datos: SQL Server 2022 (en Docker), una sola para todos los servicios. Fechas con hora guardadas en UTC.
+Fuente de verdad en [las migraciones de PostgreSQL](../supabase/migrations). Supabase aloja la base. Las fechas con hora se manejan con zona horaria.
 
 ## 1. Diagrama entidad-relación
 
@@ -168,9 +168,9 @@ erDiagram
 5. **Configuración en tabla, no en código.** `configuracion` es clave/valor: `limite_credito_inicial` y `dias_para_atraso`. El dueño los cambia sin recompilar.
 6. **Precio guardado en el detalle.** `detalle_venta.precio_unitario` guarda el precio del momento; si mañana sube el arroz, las ventas viejas no cambian.
 7. **Gastos separados en `negocio` y `casa`**, para mostrar en el cierre cuánto dinero se fue a la familia (problema 3).
-8. **Montos en `DECIMAL(12,2)`**: exactos (sin errores de redondeo de los decimales flotantes), hasta RD$9,999,999,999.99. **Textos en `NVARCHAR`** para guardar tildes y ñ.
+8. **Montos en `DECIMAL(12,2)`**: exactos (sin errores de redondeo de los decimales flotantes), hasta RD$9,999,999,999.99. **Textos en `VARCHAR`** para guardar tildes y ñ.
 9. **Índices** en las columnas por las que más se busca o se une: nombres de clientes y productos, fechas de ventas/abonos/gastos, llaves foráneas.
-10. **Fechas en UTC** (`DATETIME2` con `SYSUTCDATETIME()`): todos los servicios guardan la misma hora de referencia; el front la convierte a hora de República Dominicana.
+10. **Fechas en UTC** (`TIMESTAMPTZ` con `now()`): todos los servicios guardan la misma hora de referencia; el front la convierte a hora de República Dominicana.
 
 ## 3. Diccionario de datos
 
@@ -179,72 +179,72 @@ Abreviaturas: PK = llave primaria, FK = llave foránea, UK = valor único, NN = 
 ### configuracion
 | Campo | Tipo | Descripción |
 |---|---|---|
-| clave | NVARCHAR(50) PK | Nombre del parámetro (`limite_credito_inicial`, `dias_para_atraso`). |
-| valor | NVARCHAR(200) NN | Valor del parámetro como texto; cada servicio lo convierte a número. |
-| descripcion | NVARCHAR(250) | Para qué sirve el parámetro. |
-| fecha_actualizacion | DATETIME2 NN | Última vez que se cambió. Por defecto `SYSUTCDATETIME()` (hora UTC). |
+| clave | VARCHAR(50) PK | Nombre del parámetro (`limite_credito_inicial`, `dias_para_atraso`). |
+| valor | VARCHAR(200) NN | Valor del parámetro como texto; cada servicio lo convierte a número. |
+| descripcion | VARCHAR(250) | Para qué sirve el parámetro. |
+| fecha_actualizacion | TIMESTAMPTZ NN | Última vez que se cambió. Por defecto `now()` (hora UTC). |
 
 ### roles
 | Campo | Tipo | Descripción |
 |---|---|---|
 | id_rol | INT PK | Identificador autoincremental. |
-| nombre | NVARCHAR(30) NN UK | `dueno` o `empleado`. |
-| descripcion | NVARCHAR(200) | Qué puede hacer el rol. |
+| nombre | VARCHAR(30) NN UK | `dueno` o `empleado`. |
+| descripcion | VARCHAR(200) | Qué puede hacer el rol. |
 
 ### usuarios
 | Campo | Tipo | Descripción |
 |---|---|---|
 | id_usuario | INT PK | Identificador autoincremental. |
-| nombre | NVARCHAR(100) NN | Nombre completo. |
-| nombre_usuario | NVARCHAR(50) NN UK | Usuario para iniciar sesión. |
-| clave_hash | NVARCHAR(255) NN | Clave cifrada (el módulo de login define el algoritmo). |
+| nombre | VARCHAR(100) NN | Nombre completo. |
+| nombre_usuario | VARCHAR(50) NN UK | Usuario para iniciar sesión. |
+| clave_hash | VARCHAR(255) NN | Clave cifrada (el módulo de login define el algoritmo). |
 | id_rol | INT NN FK → roles | Rol del usuario. |
-| activo | BIT NN | Si puede usar el sistema. Por defecto 1 (sí). |
-| fecha_creacion | DATETIME2 NN | Cuándo se creó. |
+| activo | BOOLEAN NN | Si puede usar el sistema. Por defecto 1 (sí). |
+| fecha_creacion | TIMESTAMPTZ NN | Cuándo se creó. |
 
 ### clientes
 | Campo | Tipo | Descripción |
 |---|---|---|
 | id_cliente | INT PK | Identificador autoincremental. |
-| nombre | NVARCHAR(100) NN | Nombre del cliente. Con índice (la búsqueda no distingue mayúsculas). |
-| cedula | NVARCHAR(13) UK | Cédula (opcional). No se repite: índice único filtrado `WHERE cedula IS NOT NULL`, porque en SQL Server un UNIQUE normal solo admite un NULL. |
-| telefono | NVARCHAR(20) | Teléfono para recordatorios. Con índice. |
-| direccion | NVARCHAR(200) | Dirección de referencia. |
+| nombre | VARCHAR(100) NN | Nombre del cliente. Con índice (la búsqueda no distingue mayúsculas). |
+| cedula | VARCHAR(13) UK | Cédula (opcional). No se repite: índice único filtrado `WHERE cedula IS NOT NULL`. |
+| telefono | VARCHAR(20) | Teléfono para recordatorios. Con índice. |
+| direccion | VARCHAR(200) | Dirección de referencia. |
 | limite_credito | DECIMAL(12,2) NN | Máximo de saldo permitido. ≥ 0. Al registrar toma `limite_credito_inicial`. |
-| activo | BIT NN | Cliente inactivo no puede recibir fiado nuevo. |
-| fecha_registro | DATETIME2 NN | Cuándo se registró. |
+| activo | BOOLEAN NN | Cliente inactivo no puede recibir fiado nuevo. |
+| fecha_registro | TIMESTAMPTZ NN | Cuándo se registró. |
 
 ### categorias
 | Campo | Tipo | Descripción |
 |---|---|---|
 | id_categoria | INT PK | Identificador autoincremental. |
-| nombre | NVARCHAR(60) NN UK | Nombre de la categoría (Bebidas, Abarrotes...). |
+| nombre | VARCHAR(60) NN UK | Nombre de la categoría (Bebidas, Abarrotes...). |
 
 ### productos
 | Campo | Tipo | Descripción |
 |---|---|---|
 | id_producto | INT PK | Identificador autoincremental. |
-| codigo | NVARCHAR(30) NN UK | Código interno o de barras. |
-| nombre | NVARCHAR(100) NN | Nombre del producto. Con índice. |
+| codigo | VARCHAR(30) NN UK | Código interno o de barras. |
+| nombre | VARCHAR(100) NN | Nombre del producto. Con índice. |
 | id_categoria | INT NN FK → categorias | Categoría. |
 | precio_compra | DECIMAL(12,2) NN | Costo al proveedor. ≥ 0. Sirve para calcular ganancia. |
 | precio_venta | DECIMAL(12,2) NN | Precio al público. ≥ 0. |
 | existencia | INT NN | Unidades disponibles. ≥ 0. |
 | existencia_minima | INT NN | Punto de reposición: si existencia ≤ este valor, hay alerta. |
-| activo | BIT NN | Si se sigue vendiendo. |
+| activo | BOOLEAN NN | Si se sigue vendiendo. |
 
 ### ventas
 | Campo | Tipo | Descripción |
 |---|---|---|
 | id_venta | INT PK | Identificador autoincremental. |
-| fecha | DATETIME2 NN | Fecha y hora de la venta. Con índice. |
-| tipo | NVARCHAR(10) NN | `contado` o `fiado`. Con índice. |
+| fecha | TIMESTAMPTZ NN | Fecha y hora de la venta. Con índice. |
+| tipo | VARCHAR(10) NN | `contado` o `fiado`. Con índice. |
 | id_cliente | INT FK → clientes | Obligatorio si `tipo = 'fiado'`. Con índice. |
 | id_usuario | INT NN FK → usuarios | Quién registró la venta. |
 | total | DECIMAL(12,2) NN | Suma de los subtotales del detalle. |
-| excede_limite | BIT NN | 1 si la venta dejó al cliente por encima de su límite. |
+| excede_limite | BOOLEAN NN | 1 si la venta dejó al cliente por encima de su límite. |
 | autorizada_por | INT FK → usuarios | Dueño que autorizó la excepción. Obligatorio si `excede_limite`. |
-| nota | NVARCHAR(250) | Observación libre. |
+| nota | VARCHAR(250) | Observación libre. |
 
 ### detalle_venta
 | Campo | Tipo | Descripción |
@@ -262,18 +262,18 @@ Abreviaturas: PK = llave primaria, FK = llave foránea, UK = valor único, NN = 
 | id_abono | INT PK | Identificador autoincremental. |
 | id_cliente | INT NN FK → clientes | Cliente que paga. Con índice. |
 | id_usuario | INT NN FK → usuarios | Quién recibió el dinero. |
-| fecha | DATETIME2 NN | Fecha del abono. Con índice. |
+| fecha | TIMESTAMPTZ NN | Fecha del abono. Con índice. |
 | monto | DECIMAL(12,2) NN | Monto pagado. > 0 y no mayor que el saldo. |
-| nota | NVARCHAR(250) | Observación libre. |
+| nota | VARCHAR(250) | Observación libre. |
 
 ### proveedores
 | Campo | Tipo | Descripción |
 |---|---|---|
 | id_proveedor | INT PK | Identificador autoincremental. |
-| nombre | NVARCHAR(100) NN | Nombre de la empresa o persona. |
-| contacto | NVARCHAR(100) | Vendedor o persona de contacto. |
-| telefono | NVARCHAR(20) | Teléfono. |
-| activo | BIT NN | Si se le sigue comprando. |
+| nombre | VARCHAR(100) NN | Nombre de la empresa o persona. |
+| contacto | VARCHAR(100) | Vendedor o persona de contacto. |
+| telefono | VARCHAR(20) | Teléfono. |
+| activo | BOOLEAN NN | Si se le sigue comprando. |
 
 ### compras
 | Campo | Tipo | Descripción |
@@ -281,9 +281,9 @@ Abreviaturas: PK = llave primaria, FK = llave foránea, UK = valor único, NN = 
 | id_compra | INT PK | Identificador autoincremental. |
 | id_proveedor | INT NN FK → proveedores | A quién se compró. |
 | id_usuario | INT NN FK → usuarios | Quién registró la compra. |
-| fecha | DATETIME2 NN | Fecha de la compra. |
+| fecha | TIMESTAMPTZ NN | Fecha de la compra. |
 | total | DECIMAL(12,2) NN | Total de la factura del proveedor. |
-| estado_pago | NVARCHAR(10) NN | `pendiente`, `parcial` o `pagada`. Con índice. |
+| estado_pago | VARCHAR(10) NN | `pendiente`, `parcial` o `pagada`. Con índice. |
 | fecha_vencimiento | DATE | Fecha límite para pagar (para recordatorios). Con índice. |
 
 ### detalle_compra
@@ -302,18 +302,18 @@ Abreviaturas: PK = llave primaria, FK = llave foránea, UK = valor único, NN = 
 | id_pago_proveedor | INT PK | Identificador autoincremental. |
 | id_compra | INT NN FK → compras | Compra que se está pagando. |
 | id_usuario | INT NN FK → usuarios | Quién registró el pago. |
-| fecha | DATETIME2 NN | Fecha del pago. |
+| fecha | TIMESTAMPTZ NN | Fecha del pago. |
 | monto | DECIMAL(12,2) NN | Monto pagado. > 0. |
-| nota | NVARCHAR(250) | Observación libre. |
+| nota | VARCHAR(250) | Observación libre. |
 
 ### gastos
 | Campo | Tipo | Descripción |
 |---|---|---|
 | id_gasto | INT PK | Identificador autoincremental. |
 | id_usuario | INT NN FK → usuarios | Quién registró el gasto. |
-| fecha | DATETIME2 NN | Fecha del gasto. Con índice. |
-| descripcion | NVARCHAR(200) NN | En qué se gastó. |
-| tipo | NVARCHAR(10) NN | `negocio` o `casa`. |
+| fecha | TIMESTAMPTZ NN | Fecha del gasto. Con índice. |
+| descripcion | VARCHAR(200) NN | En qué se gastó. |
+| tipo | VARCHAR(10) NN | `negocio` o `casa`. |
 | monto | DECIMAL(12,2) NN | Monto. > 0. |
 
 ### cierres_diarios
@@ -331,8 +331,8 @@ Abreviaturas: PK = llave primaria, FK = llave foránea, UK = valor único, NN = 
 | efectivo_esperado | DECIMAL(12,2) NN | Lo que debería haber en caja. |
 | efectivo_contado | DECIMAL(12,2) | Lo que se contó físicamente. |
 | diferencia | DECIMAL(12,2) | efectivo_contado − efectivo_esperado. |
-| observaciones | NVARCHAR(250) | Notas del cierre. |
-| fecha_registro | DATETIME2 NN | Cuándo se guardó el cierre. |
+| observaciones | VARCHAR(250) | Notas del cierre. |
+| fecha_registro | TIMESTAMPTZ NN | Cuándo se guardó el cierre. |
 
 ### vista_saldos_clientes (vista)
 | Campo | Tipo | Descripción |
@@ -341,5 +341,5 @@ Abreviaturas: PK = llave primaria, FK = llave foránea, UK = valor único, NN = 
 | total_fiado | DECIMAL | Suma de sus ventas a fiado. |
 | total_abonado | DECIMAL | Suma de sus abonos. |
 | saldo | DECIMAL | total_fiado − total_abonado. |
-| primer_fiado | DATETIME2 | Fecha de su primera venta a fiado. |
-| ultimo_abono | DATETIME2 | Fecha de su último abono. |
+| primer_fiado | TIMESTAMPTZ | Fecha de su primera venta a fiado. |
+| ultimo_abono | TIMESTAMPTZ | Fecha de su último abono. |

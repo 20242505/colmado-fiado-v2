@@ -26,31 +26,23 @@ lo básico de **todo el sistema**. Al final hay un guion de demostración y preg
 ## 2. Arquitectura (cómo está armado)
 
 ```
- Navegador: frontend/ (HTML + CSS + JS puro, Live Server :5500)
-        │ fetch + JSON
-        ├──────────────► Fiado y clientes      C#  ASP.NET Core + EF Core   :5001   (Eddian)
-        ├──────────────► Inventario/ventas/prov Python FastAPI + SQLAlchemy :5002   (Miguel)
-        └──────────────► Cierre, gastos, login  Python FastAPI + SQLAlchemy :5003   (Pedro)
-                                   │ los tres leen DATABASE_URL
-                                   ▼
-                     SQL Server 2022 en Docker (:1433) — una sola base: db/schema.sql
+ Navegador (HTML + CSS + JavaScript)
+         │ HTTP / JSON en el mismo dominio
+         ▼
+ API FastAPI — clientes, fiado, inventario, compras, gastos, cierre y usuarios
+         │ SQLAlchemy y psycopg con un rol de aplicación
+         ▼
+ PostgreSQL en Supabase, esquema privado colmado
 ```
 
-Qué decir:
-- **Un servicio REST por módulo**, cada uno en su lenguaje y puerto. Se comunican solo a través de la
-  **misma base de datos**; el front habla con los tres por HTTP/JSON.
-- **Una sola fuente de verdad** para las tablas: `db/schema.sql`. Ningún servicio crea tablas.
-- **La contraseña de la base nunca está en el código**: va en `DATABASE_URL` (archivo `.env`, que git no sube).
-- **Mismo formato de error** en los tres: `{ "codigo": "...", "mensaje": "..." }`. El front muestra el `mensaje`.
-- **Trabajo en equipo:** repositorio en GitHub, una carpeta por persona, y Live Share para compartir
-  la base (puerto 1433) y los servicios mientras se programa juntos.
+La aplicación se puede servir con Uvicorn en local o con FastAPI en Vercel. La API devuelve los errores como objetos con los campos codigo y mensaje. La conexión de la base se configura con COLMADO_DATABASE_URL.
 
 ---
 
-## 3. Base de datos (15 tablas + 1 vista)
+## 3. Base de datos
 
 `configuracion, roles, usuarios, clientes, categorias, productos, ventas, detalle_venta, abonos,
-proveedores, compras, detalle_compra, pagos_proveedor, gastos, cierres_diarios` + vista `vista_saldos_clientes`.
+proveedores, compras, detalle_compra, pagos_proveedor, gastos, cierres_diarios`, además de sesiones, intentos de acceso y la vista de saldos.
 
 Decisiones para defender (detalle en `docs/modelo_datos.md`, sección 2):
 1. **El saldo no se guarda, se calcula** (ventas fiadas − abonos). Nunca queda desactualizado.
@@ -67,23 +59,22 @@ Decisiones para defender (detalle en `docs/modelo_datos.md`, sección 2):
 
 ## 4. Cada módulo
 
-### 4.1 Fiado y clientes — Eddian (C#, :5001)
+### 4.1 Fiado y clientes — reglas de Eddian
 - Casos: CU-F01 a CU-F06 (`docs/casos_de_uso_fiado.md`). Reglas R1–R8 (`docs/reglas_fiado.md`).
 - **Regla clave R3:** se fía solo si `saldo + venta ≤ límite`. Si no, se rechaza; solo el **dueño** puede autorizar la excepción (R4) y queda guardado quién.
 - **Atraso (R6):** saldo > 0 y más de N días sin abonar.
-- Capas: `Controladores` (HTTP) → `Servicios` (reglas) → `Datos` (EF Core) → SQL Server. DTOs separan el JSON de las entidades.
-- **27 pruebas automáticas (xUnit)**: `dotnet test`.
+- FastAPI valida las entradas y el servicio aplica las reglas en PostgreSQL.
 
-### 4.2 Inventario, ventas de contado y proveedores — Miguel (Python, :5002)
+### 4.2 Inventario, ventas de contado y proveedores — Miguel
 - Casos CU-I01 a CU-I05 (`docs/casos_de_uso_inventario_ventas_proveedores.md`).
 - La venta **toma el precio de la base**, nunca del navegador (si no, alguien podría vender a RD$1).
 - Reposición: productos con existencia ≤ mínima; sugiere llevarla al doble del mínimo.
 - Compras suben existencia; pagos a proveedor no pueden pasar de lo pendiente.
-- Documentación automática en `http://localhost:5002/docs`.
+- Documentación automática en `http://localhost:8000/api/docs`.
 
-### 4.3 Cierre diario, gastos, login y usuarios — Pedro (Python, :5003)
+### 4.3 Cierre diario, gastos, login y usuarios — Pedro
 - Casos CU-U01, CU-U02, CU-C01, CU-C02 (`docs/casos_de_uso_cierre_y_usuarios.md`).
-- **Contraseñas:** se guardan como hash **PBKDF2-SHA256 con sal** (200 000 iteraciones). Nunca en texto.
+- **Contraseñas:** se guardan como hash **PBKDF2-SHA256 con sal** (600 000 iteraciones para nuevas claves). Nunca en texto.
   El login da el mismo mensaje si falla el usuario o la clave (no revela qué usuarios existen).
 - Siempre queda **al menos un dueño activo**. Los usuarios no se borran, se desactivan (su historial los necesita).
 - **Fórmulas del cierre** (apréndanlas):
@@ -95,10 +86,10 @@ Decisiones para defender (detalle en `docs/modelo_datos.md`, sección 2):
 - Un día cerrado no se puede volver a cerrar ni recibir más gastos.
 
 ### 4.4 Front end — Ian y Pedro (HTML + CSS + JS)
-- Sin frameworks: `fetch` + JSON. `frontend/js/app.js` tiene lo común (formato de dinero y fecha, modales, sesión, llamadas a la API).
+- Sin frameworks: `fetch` + JSON. `public/js/app.js` tiene lo común (formato de dinero y fecha, modales, sesión, llamadas a la API).
 - **Ian:** `clientes.html`, `estado_cuenta.html`, `venta_caja.html` (fiar por catálogo, abonar, autorización del dueño cuando se pasa del límite).
 - **Pedro:** `login.html`, `inventario.html`, `usuarios.html`, `cierre_diario.html`.
-- Toda página sin sesión redirige a login. La sesión guarda `id_usuario`, que se manda en cada operación.
+- Toda página sin sesión redirige a login. El servidor identifica al operador con la cookie de sesión.
 - Accesibilidad: etiquetas, foco en modales, navegación con teclado.
 
 ### 4.5 Diagramas — Ian
@@ -116,11 +107,11 @@ Una revisión externa (ingeniero conocido de Miguel) encontró fallos reales y l
 | Problema | Ejemplo | Solución |
 |---|---|---|
 | **Ventas simultáneas** | 20 ventas a la vez de 1 arroz solo bajaban 2 unidades | `UPDATE ... SET existencia = existencia - n WHERE existencia >= n` (atómico) |
-| **Abonos/fiados simultáneos** | dos abonos del saldo completo dejaban saldo negativo | Se **bloquea la fila del cliente** (`UPDLOCK`) dentro de una transacción |
-| **Errores de decimales** | 0.10 + 0.20 en `float` no daba 0.30 y la deuda nunca quedaba pagada | `decimal` en C# y `Decimal` en Python; máximo 2 decimales |
+| **Abonos/fiados simultáneos** | dos abonos del saldo completo dejaban saldo negativo | Se **bloquea la fila del cliente** (`FOR UPDATE`) dentro de una transacción |
+| **Errores de decimales** | 0.10 + 0.20 en `float` no daba 0.30 y la deuda nunca quedaba pagada | `Decimal` en Python; máximo 2 decimales |
 | **Precio desde el navegador** | se podía mandar el precio que uno quisiera | el precio sale siempre de la base |
 | **Errores con stack trace** | un dato raro devolvía error 500 con detalles internos | manejo central de errores → `{codigo, mensaje}` |
-| **Búsqueda con tildes** | buscar «maria» no encontraba «María» | intercalación `Latin1_General_CI_AI` |
+| **Búsqueda con tildes** | buscar «maria» no encontraba «María» | normalización de mayúsculas y tildes |
 
 Todo se probó **antes y después** contra la base real.
 
@@ -128,15 +119,14 @@ Todo se probó **antes y después** contra la base real.
 
 ## 6. Guion de demostración (8–10 minutos)
 
-Antes de clase: Docker abierto, `docker compose up -d`, los 3 servicios corriendo y Live Server.
-Si la base tiene datos de pruebas, recargarla: `db\cargar_base.ps1` (debe mostrar `3915.00`).
+Antes de clase, prepara una base de prueba y crea un dueño, un empleado y registros de muestra siguiendo el README.
 
-1. **Login como empleado** (`kelvin` / `kelvin123`) → entra a la **Caja**.
+1. **Login como empleado** → entra a la **Caja**.
 2. **Fiar una venta** a un cliente dentro del límite → el saldo sube.
 3. **Intentar fiar por encima del límite** → el sistema lo rechaza y pide autorización del dueño.
 4. **Abono** parcial → el saldo baja. Abrir **Estado de cuenta** y mostrar el historial.
 5. **Clientes:** buscar «maria» (sin tilde) y encontrar «María». Mostrar clientes con atraso.
-6. **Cerrar sesión y entrar como dueño** (`rafael` / `rafael123`) → entra al **Cierre diario**.
+6. **Cerrar sesión y entrar como dueño** → entra al **Cierre diario**.
 7. **Inventario:** mostrar productos con stock bajo y agotados.
 8. **Registrar un gasto** de casa y uno de negocio; mostrar cómo cambian efectivo esperado y ganancia.
 9. Escribir el efectivo contado → **sobrante/faltante** → **cerrar el día**.
@@ -146,7 +136,7 @@ Si la base tiene datos de pruebas, recargarla: `db\cargar_base.ps1` (debe mostra
 
 ## 7. Preguntas probables
 
-- **¿Por qué tres servicios y no uno?** Cada integrante trabaja su módulo en su lenguaje sin pisar a los demás; comparten la base y el formato JSON.
+- **¿Cómo cooperan las partes?** Los módulos comparten la API y una base PostgreSQL. Cada módulo mantiene sus reglas en su propio servicio.
 - **¿Por qué el saldo no es una columna?** Porque se calcula de ventas y abonos y así nunca queda desactualizado.
 - **¿Qué pasa si dos cajeros venden el último producto a la vez?** Solo uno lo logra: la resta es atómica con condición; el otro recibe «Ya no hay suficiente».
 - **¿Cómo se guardan las contraseñas?** Hash PBKDF2-SHA256 con sal aleatoria; no se pueden leer ni recuperar.
@@ -154,7 +144,7 @@ Si la base tiene datos de pruebas, recargarla: `db\cargar_base.ps1` (debe mostra
 - **¿Por qué `DECIMAL` y no `float`?** El `float` no representa exacto 0.10; con dinero eso da diferencias de centavos.
 - **¿Qué es UTC y por qué?** Hora universal; todos guardan igual y se convierte a hora de RD (UTC−4) al mostrar y al decidir el día del cierre.
 - **¿Qué quedó fuera?** Facturación NCF/DGII, pagos electrónicos, varias sucursales, app móvil, anular ventas/abonos (hoy se corrige con un movimiento nuevo).
-- **¿Cómo se prueba?** `dotnet test` (27 pruebas de fiado) y pruebas manuales/de concurrencia contra la base real.
+- **¿Cómo se prueba?** Con la prueba de integración contra PostgreSQL y el flujo de caja en el navegador.
 
 ---
 

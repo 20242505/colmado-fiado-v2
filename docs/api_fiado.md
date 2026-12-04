@@ -1,19 +1,12 @@
-# API del servicio de fiado y clientes
+# API de fiado y clientes
 
-Responsable: Eddian Hernández. Código: [`servicios/fiado/`](../servicios/fiado/).
+Reglas originales diseñadas por Eddian Hernández. Código en [servicio_fiado.py](../backend/servicios/servicio_fiado.py). La documentación interactiva está en `/api/docs`.
 
-- **URL base:** `http://localhost:5001`
-- **Swagger (probar los endpoints desde el navegador):** `http://localhost:5001/swagger`
-- **Formato:** JSON, nombres en camelCase (`idCliente`, `limiteCredito`).
-- **CORS:** habilitado para el front servido con Live Server: `http://localhost:5500` y `http://127.0.0.1:5500`.
-- **Base de datos:** el servicio lee la conexión de la variable `DATABASE_URL` (ver [guia_equipo.md](guia_equipo.md)).
-- **Fechas:** ISO 8601 en UTC (`2026-11-27T14:30:00Z`). El front las convierte a hora local.
-- **Montos:** números con 2 decimales como máximo (`1140.00`). Un abono o límite con más decimales (`1.999`) se rechaza con 400.
-- **Búsqueda:** `buscar` no distingue mayúsculas ni tildes (`maria` encuentra `María`).
+La API recibe y devuelve JSON. Las fechas usan ISO 8601 y los montos se guardan con dos decimales. La búsqueda de clientes ignora mayúsculas y tildes.
 
-## Quién hace la petición
+## Sesión
 
-Mientras no exista el servicio de login, las operaciones que cambian datos llevan `idUsuario` en el cuerpo. El servicio valida que el usuario exista, esté activo y tenga el rol necesario. Usuarios del seed: `1` = Rafael (dueño), `2` = Kelvin (empleado).
+Inicia sesión con `POST /api/auth/login`. El servidor identifica al operador con la cookie de sesión. Los endpoints de escritura toman los permisos de esa identidad.
 
 ## Errores
 
@@ -31,7 +24,7 @@ Todos los errores de reglas de negocio tienen la misma forma:
 | 409 | `LIMITE_EXCEDIDO`, `SIN_EXISTENCIA`, `CLIENTE_INACTIVO`, `DATOS_INVALIDOS` (cédula repetida) |
 | 500 | `ERROR_INTERNO` (error no previsto; el detalle queda solo en la consola del servidor) |
 
-Si falta un campo obligatorio o tiene formato incorrecto, ASP.NET responde **400** con `errors` por campo (formato estándar *ProblemDetails*), con los mensajes en español.
+Los errores de validación responden con **422** y el formato general de error.
 
 ## Resumen de endpoints
 
@@ -85,14 +78,13 @@ Entrada:
 
 | Campo | Tipo | Obligatorio | Nota |
 |---|---|---|---|
-| idUsuario | int | sí | Quien registra |
 | nombre | string | sí | 2 a 100 caracteres |
 | cedula | string | no | Formato `000-0000000-0`, única |
 | telefono | string | no | |
 | direccion | string | no | |
 
 ```json
-{ "idUsuario": 2, "nombre": "Pedro Sánchez", "telefono": "809-555-0199", "direccion": "C/ 3 #5" }
+{ "nombre": "Pedro Sánchez", "telefono": "809-555-0199", "direccion": "C/ 3 #5" }
 ```
 
 Salida `201 Created` (cabecera `Location: /api/clientes/11`):
@@ -105,10 +97,10 @@ Salida `201 Created` (cabecera `Location: /api/clientes/11`):
 
 ## PUT `/api/clientes/{id}` — Editar cliente
 
-Entrada: `idUsuario`, `nombre`, `cedula`, `telefono`, `direccion`, `activo` (bool, opcional: si no se envía, el cliente sigue activo o inactivo como estaba). No cambia el límite.
+Entrada: `nombre`, `cedula`, `telefono`, `direccion`, `activo` (bool, opcional: si no se envía, el cliente sigue activo o inactivo como estaba). No cambia el límite.
 
 ```json
-{ "idUsuario": 2, "nombre": "Pedro Sánchez", "telefono": "829-555-0000", "direccion": "C/ 3 #5", "activo": true }
+{ "nombre": "Pedro Sánchez", "telefono": "829-555-0000", "direccion": "C/ 3 #5", "activo": true }
 ```
 
 Salida `200`: el cliente actualizado (mismo formato que GET).
@@ -116,7 +108,7 @@ Salida `200`: el cliente actualizado (mismo formato que GET).
 ## PUT `/api/clientes/{id}/limite` — Definir límite (solo dueño)
 
 ```json
-{ "idUsuario": 1, "nuevoLimite": 2000.00 }
+{ "nuevoLimite": 2000.00 }
 ```
 
 Salida `200`:
@@ -126,7 +118,7 @@ Salida `200`:
   "saldo": 1140.00, "disponible": 860.00, "aviso": null }
 ```
 
-Si `idUsuario` es un empleado → `403 PERMISO_DENEGADO`. Si el nuevo límite queda por debajo del saldo se guarda igual y `aviso` lo explica.
+Si la sesión es de un empleado → `403 PERMISO_DENEGADO`. Si el nuevo límite queda por debajo del saldo se guarda igual y `aviso` lo explica.
 
 ## GET `/api/clientes/{id}/estado-cuenta`
 
@@ -181,16 +173,16 @@ El front manda **solo producto y cantidad**; el precio lo toma el servicio de la
 
 | Campo | Tipo | Obligatorio | Nota |
 |---|---|---|---|
-| idUsuario | int | sí | Quien vende (empleado o dueño) |
 | idCliente | int | sí | |
 | productos | lista | sí | Al menos uno: `{ idProducto, cantidad }` |
-| idUsuarioAutoriza | int | no | Solo si pasa el límite: id de un **dueño** |
+| autorizarComoDueno | bool | no | El dueño confirma la excepción desde su sesión. |
+| autorizacion | objeto | no | El cajero presenta `nombre_usuario` y `clave` del dueño para esta venta. |
 | nota | string | no | |
 
 Ejemplo dentro del límite:
 
 ```json
-{ "idUsuario": 2, "idCliente": 6,
+{ "idCliente": 6,
   "productos": [ { "idProducto": 1, "cantidad": 2 }, { "idProducto": 9, "cantidad": 1 } ] }
 ```
 
@@ -209,21 +201,21 @@ Salida `201`:
 }
 ```
 
-Si pasa el límite y no viene `idUsuarioAutoriza` → `409`:
+Si pasa el límite sin autorización → `409`:
 
 ```json
 { "codigo": "LIMITE_EXCEDIDO",
   "mensaje": "Límite de crédito excedido: Ramón Batista debe RD$1,140.00 y su límite es RD$1,000.00. Con esta venta de RD$250.00 quedaría en RD$1,390.00 (RD$390.00 por encima). Solo el dueño puede autorizar la excepción." }
 ```
 
-Para autorizar, el front repite la misma petición agregando `"idUsuarioAutoriza": 1`. La respuesta trae `"excedeLimite": true` y `"autorizadaPor": 1`.
+El dueño puede confirmar con `autorizarComoDueno`. El cajero puede repetir la venta con `autorizacion`. La respuesta incluye `excedeLimite` y `autorizadaPor`.
 
 Si el cliente está atrasado, la venta se registra igual y `aviso` dice cuántos días lleva sin abonar.
 
 ## POST `/api/fiado/abonos` — Registrar abono
 
 ```json
-{ "idUsuario": 2, "idCliente": 2, "monto": 200.00, "nota": "Pagó en efectivo" }
+{ "idCliente": 2, "monto": 200.00, "nota": "Pagó en efectivo" }
 ```
 
 Salida `201`:

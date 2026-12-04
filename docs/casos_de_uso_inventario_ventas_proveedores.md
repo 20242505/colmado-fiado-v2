@@ -7,7 +7,7 @@ Pantallas: `frontend/inventario.html` (Pedro) y el catálogo de `frontend/venta_
 | Código | Caso de uso | Actor principal | Endpoint |
 |---|---|---|---|
 | CU-I01 | Registrar venta de contado (*incluye* Actualizar inventario) | Empleado o dueño | `POST /ventas/contado` |
-| CU-I02 | Gestionar productos y precios | Dueño | `/productos`, `/productos/categorias`, `/productos/{id}/stock/ajustar` |
+| CU-I02 | Gestionar productos y precios | Dueño | `/api/productos`, `/api/productos/categorias`, `/api/productos/{id}/stock/ajustar` |
 | CU-I03 | Consultar alertas de reposición | Dueño | `GET /productos/reposicion/pendientes` |
 | CU-I04 | Registrar compra a proveedor | Dueño | `POST /proveedores/{id}/compras` |
 | CU-I05 | Registrar pago a proveedor | Dueño | `POST /proveedores/{id}/pagos` |
@@ -137,7 +137,7 @@ Errores: JSON `{ "codigo", "mensaje" }`, igual que los demás servicios.
 
 **Escenario principal:**
 1. El dueño elige la compra e indica el monto.
-2. El sistema **bloquea la fila de la compra** (`UPDLOCK`) para que dos pagos a la vez no se pasen.
+2. El sistema **bloquea la fila de la compra** (`FOR UPDATE`) para que dos pagos a la vez no se pasen.
 3. Calcula lo pendiente con `Decimal` (sin errores de redondeo).
 4. Guarda el pago y actualiza el estado.
 
