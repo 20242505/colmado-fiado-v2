@@ -106,7 +106,7 @@
   async function selectDay() {
     if (!date.value || !date.checkValidity()) date.value = currentDate;
     try {
-      day = await api(`${API.cierre}/cierres/resumen?fecha=${date.value}`);
+      day = await api(`${API}/cierres/resumen?fecha=${date.value}`);
     } catch (error) {
       toast("No se cargó el día", error.message, "error");
       return;
@@ -128,7 +128,7 @@
       return;
     }
     try {
-      await api(`${API.cierre}/gastos`, {
+      await api(`${API}/gastos`, {
         method: "POST",
         body: {
           descripcion: description,
@@ -149,7 +149,7 @@
   closeButton.addEventListener("click", async () => {
     if (!day || day.cierre || !counted.reportValidity()) return;
     try {
-      day = await api(`${API.cierre}/cierres`, {
+      day = await api(`${API}/cierres`, {
         method: "POST",
         body: {
           fecha: date.value,
@@ -166,7 +166,6 @@
     toast("Cierre guardado", "El día quedó cerrado.");
   });
 
-  el("dataMode").textContent = "Datos reales";
   date.value = date.max = currentDate;
   date.addEventListener("change", selectDay);
   selectDay();

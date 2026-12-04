@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from backend.modelos import Abono, Cliente, Configuracion, DetalleVenta, Producto, Venta
 from backend.servicios.excepciones import ErrorNegocio, NoEncontradoError
+from backend.servicios.jornada import exigir_dia_abierto
 from backend.servicios.servicio_productos import descontar_existencia
 
 DEUDA = text("select saldo from colmado.vista_saldos_clientes where id_cliente = :id")
@@ -94,6 +95,7 @@ def cambiar_limite(db, cliente_id, limite):
 
 
 def registrar_venta(db: Session, cliente_id, vendedor, pedido, nota, autorizador):
+    fecha = exigir_dia_abierto(db)
     cliente = buscar_cliente(db, cliente_id, bloquear=True)
     if not cliente.activo:
         raise ErrorNegocio(f"{cliente.nombre} está inactivo y no puede recibir fiado.", "CLIENTE_INACTIVO", 409)
@@ -132,7 +134,7 @@ def registrar_venta(db: Session, cliente_id, vendedor, pedido, nota, autorizador
     _, en_atraso, dias_sin_pagar, _ = evaluar_atraso(historial(db, cliente_id), dias)
     aviso = f"El cliente lleva {dias_sin_pagar} días sin abonar." if en_atraso else None
     venta = Venta(
-        tipo="fiado", id_cliente=cliente_id, id_usuario=vendedor, total=total, nota=nota,
+        tipo="fiado", id_cliente=cliente_id, id_usuario=vendedor, total=total, nota=nota, fecha=fecha,
         excede_limite=excede, autorizada_por=autorizador if excede else None,
     )
     db.add(venta)
@@ -141,7 +143,8 @@ def registrar_venta(db: Session, cliente_id, vendedor, pedido, nota, autorizador
         pid = linea["idProducto"]
         db.add(DetalleVenta(
             id_venta=venta.id_venta, id_producto=pid, cantidad=linea["cantidad"],
-            precio_unitario=linea["precioUnitario"], subtotal=linea["subtotal"],
+            precio_unitario=linea["precioUnitario"], costo_unitario=productos[pid].precio_compra,
+            subtotal=linea["subtotal"],
         ))
         descontar_existencia(db, productos[pid], linea["cantidad"])
     db.commit()
@@ -154,6 +157,7 @@ def registrar_venta(db: Session, cliente_id, vendedor, pedido, nota, autorizador
 
 
 def registrar_abono(db, cliente_id, usuario, monto, nota):
+    fecha = exigir_dia_abierto(db)
     cliente = buscar_cliente(db, cliente_id, bloquear=True)
     if monto <= 0 or monto != monto.quantize(Decimal("0.01")):
         raise ErrorNegocio("El abono debe ser mayor que cero y tener hasta dos decimales.", "ABONO_INVALIDO")
@@ -162,7 +166,7 @@ def registrar_abono(db, cliente_id, usuario, monto, nota):
         raise ErrorNegocio(f"{cliente.nombre} no tiene saldo pendiente.", "ABONO_INVALIDO")
     if monto > saldo:
         raise ErrorNegocio(f"El abono ({dinero(monto)}) es mayor que el saldo ({dinero(saldo)}).", "ABONO_INVALIDO")
-    abono = Abono(id_cliente=cliente_id, id_usuario=usuario, monto=monto, nota=nota)
+    abono = Abono(id_cliente=cliente_id, id_usuario=usuario, monto=monto, nota=nota, fecha=fecha)
     db.add(abono)
     db.flush()
     db.commit()

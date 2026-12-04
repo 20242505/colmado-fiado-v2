@@ -4,10 +4,12 @@ from datetime import date
 from decimal import Decimal
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.auth import UsuarioActual, dueno_actual
 from backend.datos import get_db
+from backend.modelos import PagoProveedor
 from backend.servicios import servicio_proveedores as servicio
 
 router = APIRouter(prefix="/proveedores", tags=["Proveedores, Compras y Pagos"])
@@ -114,7 +116,12 @@ def registrar_compra(proveedor_id: int, payload: CompraCreate, db: Session = Dep
 @router.get("/{proveedor_id}/compras")
 def listar_compras_proveedor(proveedor_id: int, db: Session = Depends(get_db)):
     compras = servicio.listar_compras_proveedor(db, proveedor_id)
-    return {"proveedor_id": proveedor_id, "data": [_compra_a_dict(c) for c in compras]}
+    pagado = dict(db.execute(select(PagoProveedor.id_compra, func.sum(PagoProveedor.monto)).where(
+        PagoProveedor.id_compra.in_([c.id_compra for c in compras]),
+    ).group_by(PagoProveedor.id_compra)).all())
+    return {"proveedor_id": proveedor_id, "data": [
+        {**_compra_a_dict(c), "saldo_pendiente": c.total - pagado.get(c.id_compra, 0)} for c in compras
+    ]}
 
 
 # --- Pagos a proveedor ---

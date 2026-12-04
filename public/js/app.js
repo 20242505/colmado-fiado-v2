@@ -85,15 +85,16 @@
     else modalTrigger?.focus();
   };
 
+  const { roles, clave, guardar } = ColmadoPerfiles;
   const session = () => {
     try {
-      return JSON.parse(sessionStorage.getItem("colmado_sesion")) || null;
+      return JSON.parse(sessionStorage.getItem(clave)) || null;
     } catch (_) {
       return null;
     }
   };
 
-  const API = { fiado: "/api", inventario: "/api", cierre: "/api" };
+  const API = "/api";
 
   // fetch con JSON. Si el servicio responde error ({codigo, mensaje}), lanza un Error con ese mensaje.
   const api = async (url, options = {}) => {
@@ -110,7 +111,7 @@
     const data = response.status === 204 ? null : await response.json().catch(() => null);
     if (!response.ok) {
       if (response.status === 401 && data?.codigo === "SESION_REQUERIDA") {
-        sessionStorage.removeItem("colmado_sesion");
+        sessionStorage.removeItem(clave);
         location.replace("login.html");
       }
       const error = new Error(data?.mensaje || `Error ${response.status}`);
@@ -120,10 +121,61 @@
     return data;
   };
 
-  // Toda página menos login exige haber iniciado sesión.
-  const onLoginPage = /login\.html$/.test(location.pathname);
-  if (!onLoginPage && !session()) {
-    location.replace("login.html");
+  const menus = [
+    ["Negocio", [["panel.html", "Resumen", "▦", ["dueno"]]]],
+    ["Operación", [
+      ["venta_caja.html", "Punto de venta", "▤", ["dueno", "empleado"]],
+      ["historial.html", "Historial de ventas", "≡", ["dueno", "empleado"]],
+      ["clientes.html", "Clientes", "○", ["dueno", "empleado"]],
+      ["estado_cuenta.html", "Cuentas por cobrar", "◷", ["dueno", "empleado"]],
+      ["inventario.html", "Inventario", "□", ["dueno", "inventario"]],
+      ["proveedores.html", "Compras y proveedores", "◇", ["dueno"]],
+    ]],
+    ["Administración", [
+      ["cierre_diario.html", "Cierre de caja", "✓", ["dueno"]],
+      ["usuarios.html", "Equipo y accesos", "○", ["dueno"]],
+    ]],
+  ];
+  const pagina = location.pathname.split("/").pop();
+  const destinos = menus.flatMap(([, enlaces]) => enlaces);
+  const acceso = (actual) => destinos.some(([archivo, , , permitidos]) =>
+    archivo === pagina && permitidos.includes(actual.rolClave));
+  const perfilGuardado = session();
+  const sidebar = document.querySelector("[data-business-nav]");
+  if (sidebar && perfilGuardado && !acceso(perfilGuardado)) {
+    location.replace(roles[perfilGuardado.rolClave]?.inicio || "login.html");
+  }
+  if (sidebar && perfilGuardado && acceso(perfilGuardado)) {
+    sidebar.innerHTML = `
+      <a class="brand" href="${roles[perfilGuardado.rolClave].inicio}">
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <span><strong class="brand-name">Mi Colmado</strong><span class="brand-caption">Administración</span></span>
+      </a>
+      <nav aria-label="Módulos">
+        ${menus.map(([grupo, enlaces]) => {
+          const visibles = enlaces.filter(([, , , permitidos]) => permitidos.includes(perfilGuardado.rolClave));
+          if (!visibles.length) return "";
+          return `<p class="nav-label">${grupo}</p><ul class="nav-list">${visibles.map(([href, texto, icono]) =>
+            `<li><a class="nav-link${href === pagina ? " active" : ""}" href="${href}"${href === pagina ? ' aria-current="page"' : ""}>
+              <span class="nav-symbol" aria-hidden="true">${icono}</span>${texto}</a></li>`).join("")}</ul>`;
+        }).join("")}
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="user-card">
+          <span class="avatar" data-session-initials></span>
+          <span><strong class="user-name" data-session-name></strong><small class="user-role" data-session-role></small></span>
+        </div>
+        <a class="nav-link" href="login.html" data-logout>Cerrar sesión</a>
+      </div>`;
+  }
+  if (sidebar) {
+    api("/api/auth/perfil").then((perfil) => {
+      const actual = guardar(perfil);
+      if (!acceso(actual)) location.replace(roles[actual.rolClave]?.inicio || "login.html");
+      else if (!perfilGuardado || actual.id_usuario !== perfilGuardado.id_usuario ||
+               actual.rolClave !== perfilGuardado.rolClave || actual.rol !== perfilGuardado.rol ||
+               actual.nombre !== perfilGuardado.nombre) location.reload();
+    }).catch(() => {});
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -200,13 +252,13 @@
 
     const currentSession = session();
     document.querySelectorAll("[data-session-name]").forEach((node) => {
-      node.textContent = currentSession?.nombre || "Vista de prueba";
+      node.textContent = currentSession?.nombre || "";
     });
     document.querySelectorAll("[data-session-role]").forEach((node) => {
-      node.textContent = currentSession?.rol || "Demostración";
+      node.textContent = currentSession?.rol || "";
     });
     document.querySelectorAll("[data-session-initials]").forEach((node) => {
-      node.textContent = initials(currentSession?.nombre || "Vista de prueba");
+      node.textContent = currentSession ? initials(currentSession.nombre) : "";
     });
     document.querySelectorAll("[data-today]").forEach((node) => {
       node.textContent = formatDate(new Date(), {
@@ -220,7 +272,7 @@
         event.preventDefault();
         try {
           await api("/api/auth/logout", { method: "POST" });
-          sessionStorage.removeItem("colmado_sesion");
+          sessionStorage.removeItem(clave);
           location.replace("login.html");
         } catch (error) {
           toast("No se pudo cerrar la sesión", error.message, "error");

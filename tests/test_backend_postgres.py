@@ -21,6 +21,7 @@ def test_login_muestra_solo_el_acceso_para_el_colmado():
     assert login.status_code == 200
     assert "asignados para este colmado" in login.text
     assert "Usuarios de prueba" not in login.text
+    assert "Mi Colmado" in login.text
 
 
 def test_flujo_del_colmado_con_postgres(monkeypatch):
@@ -31,10 +32,11 @@ def test_flujo_del_colmado_con_postgres(monkeypatch):
     motor.cache_clear()
     clave_dueno = secrets.token_urlsafe(20)
     clave_cajero = secrets.token_urlsafe(20)
+    clave_inventario = secrets.token_urlsafe(20)
     with Session(motor()) as db:
         crear_primer_dueno(db, "dueno_test", "Dueño de prueba", clave_dueno)
 
-    with TestClient(app) as dueno, TestClient(app) as cajero:
+    with TestClient(app) as dueno, TestClient(app) as cajero, TestClient(app) as inventario:
         assert dueno.get("/", follow_redirects=False).headers["location"] == "/login.html"
         assert dueno.get("/login.html").status_code == 200
         assert dueno.get("/api/salud").json() == {"estado": "ok"}
@@ -54,6 +56,18 @@ def test_flujo_del_colmado_con_postgres(monkeypatch):
         assert cajero.post("/api/auth/login", json={
             "nombre_usuario": "cajero_test", "clave": clave_cajero,
         }).status_code == 200
+        assert dueno.post("/api/usuarios", json={
+            "nombre_usuario": "inventario_test", "nombre": "Inventario", "clave": clave_inventario,
+            "rol": "inventario",
+        }).status_code == 201
+        assert inventario.post("/api/auth/login", json={
+            "nombre_usuario": "inventario_test", "clave": clave_inventario,
+        }).status_code == 200
+        assert inventario.get("/api/auth/perfil").json()["rol"] == "inventario"
+        assert inventario.get("/api/clientes").status_code == 403
+        assert inventario.get("/api/ventas/historial").status_code == 403
+        assert cajero.get("/api/cierres/resumen").status_code == 403
+        assert cajero.get("/api/negocio/resumen").status_code == 403
 
         categoria = dueno.post("/api/productos/categorias", json={"nombre": "Bebidas"}).json()["id_categoria"]
         p = dueno.post("/api/productos", json={
@@ -62,6 +76,15 @@ def test_flujo_del_colmado_con_postgres(monkeypatch):
         })
         assert p.status_code == 201, p.text
         producto = p.json()["id_producto"]
+        assert "precio_compra" not in cajero.get("/api/productos").json()["data"][0]
+        assert inventario.put(f"/api/productos/{producto}", json={
+            "codigo": "AGUA-02", "stock": 6, "stock_anterior": 6,
+        }).json()["codigo"] == "AGUA-02"
+        assert inventario.put(f"/api/productos/{producto}", json={
+            "nombre": "No debe guardarse", "stock": 9, "stock_anterior": 1,
+        }).status_code == 409
+        assert inventario.get(f"/api/productos/{producto}").json()["nombre"] == "Agua"
+        assert inventario.delete(f"/api/productos/{producto}").status_code == 403
         assert cajero.post("/api/productos/categorias", json={"nombre": "Manipulación", "id_usuario": id_dueno}).status_code == 403
         assert dueno.post("/api/productos/categorias", json={"nombre": "Origen externo"},
                           headers={"Origin": "https://example.invalid"}).status_code == 403
@@ -73,7 +96,7 @@ def test_flujo_del_colmado_con_postgres(monkeypatch):
         assert dueno.put(url_limite, json={"nuevoLimite": 25}).status_code == 200
 
         def fiar(**extra):
-            return cajero.post("/api/fiado/ventas", json={
+            return cajero.post("/api/ventas/credito", json={
                 "idCliente": cliente, "productos": [{"idProducto": producto, "cantidad": 1}],
                 "idUsuario": id_dueno, **extra,
             })
@@ -106,6 +129,8 @@ def test_flujo_del_colmado_con_postgres(monkeypatch):
         contado = cajero.post("/api/ventas/contado", json={"items": [{"producto_id": producto, "cantidad": 2}]})
         assert contado.status_code == 201, contado.text
         assert contado.json()["id_usuario"] == id_cajero
+        assert cajero.get("/api/ventas/historial").json()["data"][0]["tipo"] == "contado"
+        assert inventario.put(f"/api/productos/{producto}", json={"precio_compra": 40}).status_code == 200
         proveedor = dueno.post("/api/proveedores", json={"nombre": "Proveedor"}).json()["id_proveedor"]
         compra = dueno.post(f"/api/proveedores/{proveedor}/compras", json={
             "items": [{"producto_id": producto, "cantidad": 2, "costo_unitario": 15}],
@@ -117,15 +142,22 @@ def test_flujo_del_colmado_con_postgres(monkeypatch):
         assert dueno.get(f"/api/proveedores/{proveedor}/compras").json()["data"][0]["estado_pago"] == "pagada"
         assert dueno.get(f"/api/productos/{producto}/stock").json()["stock_actual"] == 4
 
-        assert cajero.post("/api/gastos", json={"descripcion": "Gasto de prueba", "monto": 5}).status_code == 201
+        assert cajero.post("/api/gastos", json={"descripcion": "Gasto de prueba", "monto": 5}).status_code == 403
+        assert dueno.post("/api/gastos", json={"descripcion": "Gasto de prueba", "monto": 5}).status_code == 201
         cierre = {"fecha": hoy_rd().isoformat(), "efectivo_contado": 50}
         assert cajero.post("/api/cierres", json=cierre).status_code == 403
         resultado = dueno.post("/api/cierres", json=cierre)
         assert resultado.status_code == 201, resultado.text
         assert resultado.json()["efectivo_esperado"] == 55
+        assert resultado.json()["costo_mercancia"] == 30
         assert resultado.json()["cierre"]["diferencia"] == -5
+        assert dueno.get("/api/negocio/resumen").json()["caja"]["cerrada"] is True
+        assert cajero.post("/api/ventas/contado", json={
+            "items": [{"producto_id": producto, "cantidad": 1}],
+        }).json()["codigo"] == "DIA_CERRADO"
+        assert cajero.post("/api/abonos", json={"idCliente": cliente, "monto": 1}).status_code == 409
         assert dueno.post("/api/cierres", json=cierre).json()["codigo"] == "DIA_CERRADO"
-        assert cajero.post("/api/gastos", json={"descripcion": "Posterior al cierre", "monto": 1}).status_code == 409
+        assert dueno.post("/api/gastos", json={"descripcion": "Posterior al cierre", "monto": 1}).status_code == 409
 
         assert dueno.put(f"/api/usuarios/{id_dueno}", json={"activo": False}).json()["codigo"] == "ULTIMO_DUENO"
         assert dueno.put(f"/api/usuarios/{id_cajero}", json={"activo": False}).status_code == 200

@@ -58,6 +58,7 @@ class DetalleVenta(Base):
     id_producto = Column(Integer, ForeignKey("productos.id_producto"), nullable=False)
     cantidad = Column(Integer, nullable=False)
     precio_unitario = Column(Numeric(12, 2), nullable=False)
+    costo_unitario = Column(Numeric(12, 2))
     subtotal = Column(Numeric(12, 2), nullable=False)
 
 class Proveedor(Base):

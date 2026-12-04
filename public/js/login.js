@@ -11,7 +11,7 @@
   const alertText = document.getElementById("loginAlertText");
   const submit = form.querySelector('button[type="submit"]');
   const rememberKey = "colmado_usuario";
-  const roles = { dueno: "Propietario", empleado: "Empleado" };
+  const { roles, guardar } = ColmadoPerfiles;
 
   const showError = (message) => {
     alertText.textContent = message;
@@ -60,23 +60,13 @@
         return;
       }
 
-      // El servidor guarda la sesión en una cookie. Aquí solo queda el perfil de la pantalla.
-      sessionStorage.setItem(
-        "colmado_sesion",
-        JSON.stringify({
-          id_usuario: data.id_usuario,
-          nombre: data.nombre,
-          nombre_usuario: data.nombre_usuario,
-          rolClave: data.rol,
-          rol: roles[data.rol] || data.rol,
-        }),
-      );
+      guardar(data);
 
       if (!remember.disabled) {
         if (remember.checked) localStorage.setItem(rememberKey, data.nombre_usuario);
         else localStorage.removeItem(rememberKey);
       }
-      window.location.assign(data.rol === "dueno" ? "cierre_diario.html" : "venta_caja.html");
+      window.location.assign(roles[data.rol]?.inicio || "login.html");
     } catch {
       showError("No se pudo conectar con el servicio de usuarios.");
     } finally {

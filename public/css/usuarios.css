@@ -66,6 +66,11 @@
   color: var(--info);
   background: var(--info-soft);
 }
+
+.role-badge.inventario {
+  color: var(--info);
+  background: var(--info-soft);
+}
 .status-toggle {
   display: inline-flex;
   align-items: center;

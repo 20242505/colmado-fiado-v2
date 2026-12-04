@@ -1,8 +1,10 @@
 # Responsable: Miguelangel. Logica de negocio: ventas de contado y su detalle.
 from decimal import Decimal
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from backend.modelos import Venta, DetalleVenta, Producto
 from backend.servicios.excepciones import NoEncontradoError, ReglaNegocioError
+from backend.servicios.jornada import exigir_dia_abierto
 from backend.servicios.servicio_productos import descontar_existencia
 
 CENTAVO = Decimal("0.01")
@@ -21,10 +23,13 @@ def registrar_venta_contado(db: Session, usuario_id: int, items: list[dict],
     if not items:
         raise ReglaNegocioError("La venta necesita al menos un producto")
 
+    fecha = exigir_dia_abierto(db)
     pedido = agrupar_lineas(items)
-    productos = {}
+    productos = {p.id_producto: p for p in db.scalars(select(Producto).where(
+        Producto.id_producto.in_(pedido),
+    ).order_by(Producto.id_producto).with_for_update())}
     for producto_id, cantidad in sorted(pedido.items()):
-        producto = db.get(Producto, producto_id)
+        producto = productos.get(producto_id)
         if producto is None or not producto.activo:
             raise NoEncontradoError(f"Producto {producto_id} no encontrado")
         if producto.existencia < cantidad:
@@ -33,9 +38,8 @@ def registrar_venta_contado(db: Session, usuario_id: int, items: list[dict],
                 f"hay {producto.existencia}, se pidieron {cantidad}",
                 codigo="SIN_EXISTENCIA", estado=409,
             )
-        productos[producto_id] = producto
 
-    venta = Venta(tipo="contado", id_cliente=None, id_usuario=usuario_id, total=0, nota=observacion)
+    venta = Venta(tipo="contado", id_cliente=None, id_usuario=usuario_id, total=0, nota=observacion, fecha=fecha)
     db.add(venta)
     db.flush()  # asigna id_venta antes de insertar el detalle
 
@@ -51,6 +55,7 @@ def registrar_venta_contado(db: Session, usuario_id: int, items: list[dict],
             id_producto=producto_id,
             cantidad=cantidad,
             precio_unitario=precio_unitario,
+            costo_unitario=producto.precio_compra,
             subtotal=subtotal,
         ))
         descontar_existencia(db, producto, cantidad)
@@ -61,12 +66,15 @@ def registrar_venta_contado(db: Session, usuario_id: int, items: list[dict],
     return venta
 
 
-def listar_ventas(db: Session) -> list[Venta]:
-    return db.query(Venta).filter(Venta.tipo == "contado").order_by(Venta.fecha.desc()).all()
+def listar_ventas(db: Session, vendedor: int | None = None) -> list[Venta]:
+    consulta = db.query(Venta).filter(Venta.tipo == "contado")
+    if vendedor is not None:
+        consulta = consulta.filter(Venta.id_usuario == vendedor)
+    return consulta.order_by(Venta.fecha.desc()).all()
 
 
-def obtener_venta(db: Session, venta_id: int) -> Venta:
+def obtener_venta(db: Session, venta_id: int, vendedor: int | None = None) -> Venta:
     venta = db.get(Venta, venta_id)
-    if venta is None or venta.tipo != "contado":
+    if venta is None or venta.tipo != "contado" or (vendedor is not None and venta.id_usuario != vendedor):
         raise NoEncontradoError("Venta no encontrada")
     return venta

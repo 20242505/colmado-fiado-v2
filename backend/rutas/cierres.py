@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.auth import UsuarioActual, dueno_actual, usuario_actual
+from backend.auth import UsuarioActual, dueno_actual
 from backend.datos import get_db
 from backend.servicios import servicio_cierre
 
@@ -41,5 +41,5 @@ def cerrar_dia(datos: CierreDto, db: Session = Depends(get_db), dueno: UsuarioAc
 
 
 @router.post("/gastos", status_code=201)
-def registrar_gasto(datos: GastoDto, db: Session = Depends(get_db), usuario: UsuarioActual = Depends(usuario_actual)):
+def registrar_gasto(datos: GastoDto, db: Session = Depends(get_db), usuario: UsuarioActual = Depends(dueno_actual)):
     return servicio_cierre.registrar_gasto(db, usuario.id_usuario, datos.descripcion, datos.tipo, datos.monto)

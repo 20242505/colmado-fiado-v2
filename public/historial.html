@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es-DO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Historial de ventas · Mi Colmado</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/negocio.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" data-business-nav aria-label="Navegación principal"></aside>
+      <div class="sidebar-overlay"></div>
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-start">
+            <button type="button" class="icon-button mobile-menu" data-menu-toggle aria-label="Abrir menú">☰</button>
+            <div><p class="eyebrow">Operación</p><p class="topbar-title">Historial de ventas</p></div>
+          </div>
+          <div class="topbar-end"><span class="today" data-today></span></div>
+        </header>
+        <div class="content">
+
+          <section class="page-heading business-heading">
+            <div><h1>Historial de ventas</h1><p>Consulta las ventas de contado y a crédito por fecha.</p></div>
+            <a class="btn" href="venta_caja.html">Nueva venta</a>
+          </section>
+          <section class="card business-card">
+            <div class="card-body">
+              <div class="business-toolbar">
+                <div class="field"><label for="fechaHistorial">Fecha</label><input id="fechaHistorial" type="date" /></div>
+                <div class="field"><label for="tipoHistorial">Tipo de venta</label><select id="tipoHistorial"><option value="">Todas</option><option value="contado">Contado</option><option value="credito">Crédito</option></select></div>
+              </div>
+              <p role="status" class="business-status" id="historialEstado"></p>
+              <div class="table-scroll"><table class="business-table">
+                <thead><tr><th scope="col">Venta</th><th scope="col">Hora</th><th scope="col">Tipo</th><th scope="col">Cliente</th><th scope="col" class="amount">Total</th></tr></thead>
+                <tbody id="historialFilas"></tbody>
+              </table></div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+
+    <div class="toast-region" aria-live="polite"></div>
+    <script src="js/perfiles.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/historial.js"></script>
+  </body>
+</html>

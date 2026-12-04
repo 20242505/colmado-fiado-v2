@@ -106,3 +106,15 @@ def dueno_actual(usuario: UsuarioActual = Depends(usuario_actual)) -> UsuarioAct
     if usuario.rol != "dueno":
         raise ErrorNegocio("Esta operación requiere un dueño activo.", "PERMISO_DENEGADO", 403)
     return usuario
+
+
+def caja_actual(usuario: UsuarioActual = Depends(usuario_actual)) -> UsuarioActual:
+    if usuario.rol not in {"dueno", "empleado"}:
+        raise ErrorNegocio("Esta operación requiere acceso a Caja.", "PERMISO_DENEGADO", 403)
+    return usuario
+
+
+def inventario_actual(usuario: UsuarioActual = Depends(usuario_actual)) -> UsuarioActual:
+    if usuario.rol not in {"dueno", "inventario"}:
+        raise ErrorNegocio("Esta operación requiere acceso a Inventario.", "PERMISO_DENEGADO", 403)
+    return usuario

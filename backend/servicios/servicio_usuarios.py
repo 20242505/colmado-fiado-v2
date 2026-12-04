@@ -52,7 +52,7 @@ def a_dict(usuario: Usuario, rol: str) -> dict:
 def _id_rol(db: Session, nombre_rol: str) -> int:
     rol = db.query(Rol).filter(Rol.nombre == nombre_rol).one_or_none()
     if rol is None:
-        raise ErrorNegocio("El rol debe ser 'dueno' o 'empleado'.")
+        raise ErrorNegocio("Selecciona un perfil válido.")
     return rol.id_rol
 
 

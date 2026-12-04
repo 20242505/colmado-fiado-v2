@@ -4,7 +4,7 @@
 
   const { API, api, session, formatDate, initials, setModal, toast } = ColmadoUI;
   const el = (id) => document.getElementById(id);
-  const roles = { dueno: "Propietario", empleado: "Empleado" };
+  const { roles } = ColmadoPerfiles;
   let users = [];
   const yo = session();
 
@@ -20,7 +20,7 @@
 
   async function load() {
     try {
-      users = (await api(`${API.cierre}/usuarios`)).map(fromApi);
+      users = (await api(`${API}/usuarios`)).map(fromApi);
       render();
     } catch (error) {
       toast("No se cargaron los usuarios", error.message, "error");
@@ -55,7 +55,7 @@
       );
 
       const roleBadge = row.querySelector(".role-badge");
-      roleBadge.textContent = roles[user.rol];
+      roleBadge.textContent = roles[user.rol]?.nombre || user.rol;
       roleBadge.classList.add(user.rol);
 
       const toggle = row.querySelector(".status-toggle");
@@ -82,7 +82,7 @@
       (user) => user.rol === "dueno",
     ).length;
     el("employeeUsers").textContent = active.filter(
-      (user) => user.rol === "empleado",
+      (user) => user.rol !== "dueno",
     ).length;
   }
 
@@ -133,7 +133,7 @@
       return;
     }
     try {
-      await api(`${API.cierre}/usuarios/${user.id}`, {
+      await api(`${API}/usuarios/${user.id}`, {
         method: "PUT",
         body: { activo: changes.activo },
       });
@@ -197,12 +197,12 @@
     };
     try {
       if (user) {
-        await api(`${API.cierre}/usuarios/${id}`, {
+        await api(`${API}/usuarios/${id}`, {
           method: "PUT",
           body: { ...body, activo: changes.activo, clave: clave || null },
         });
       } else {
-        await api(`${API.cierre}/usuarios`, { method: "POST", body: { ...body, clave } });
+        await api(`${API}/usuarios`, { method: "POST", body: { ...body, clave } });
       }
     } catch (error) {
       // Repetido, clave corta, no eres dueño... el mensaje viene del servicio.

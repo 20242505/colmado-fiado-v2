@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es-DO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Compras y proveedores · Mi Colmado</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/negocio.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" data-business-nav aria-label="Navegación principal"></aside>
+      <div class="sidebar-overlay"></div>
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-start">
+            <button type="button" class="icon-button mobile-menu" data-menu-toggle aria-label="Abrir menú">☰</button>
+            <div><p class="eyebrow">Operación</p><p class="topbar-title">Compras y proveedores</p></div>
+          </div>
+          <div class="topbar-end"><span class="today" data-today></span></div>
+        </header>
+        <div class="content">
+
+          <section class="page-heading business-heading"><div><h1>Compras y proveedores</h1><p>Registra entradas de mercancía y controla los pagos pendientes.</p></div></section>
+          <p id="estadoCompras" class="business-status" role="status"></p>
+          <div class="business-layout">
+            <section class="card business-card">
+              <div class="card-header"><h2 class="card-title">Compras registradas</h2></div>
+              <div class="card-body">
+                <div class="field"><label for="proveedorCompra">Proveedor</label><select id="proveedorCompra"></select></div>
+                <div class="table-scroll"><table class="business-table">
+                  <thead><tr><th>Compra</th><th>Vencimiento</th><th class="amount">Total</th><th class="amount">Pendiente</th></tr></thead>
+                  <tbody id="listaCompras"></tbody>
+                </table></div>
+                <form id="nuevoPago" class="business-toolbar">
+                  <div class="field"><label for="compraPago">Compra por pagar</label><select id="compraPago" required></select></div>
+                  <div class="field"><label for="montoPago">Monto en pesos</label><input id="montoPago" type="number" min=".01" step=".01" required /></div>
+                  <button class="btn secondary" type="submit">Registrar pago</button>
+                </form>
+              </div>
+            </section>
+            <div class="business-stack">
+              <section class="card business-card">
+                <div class="card-header"><h2 class="card-title">Registrar compra</h2></div>
+                <div class="card-body">
+                  <form id="nuevaCompra" class="section-form">
+                    <div id="lineasCompra" class="section-form"></div>
+                    <button class="btn secondary" id="agregarLinea" type="button">Agregar otro producto</button>
+                    <div class="field"><label for="venceCompra">Vencimiento opcional</label><input id="venceCompra" type="date" /></div>
+                    <button class="btn" type="submit">Guardar compra</button>
+                  </form>
+                </div>
+              </section>
+              <section class="card business-card">
+                <div class="card-header"><h2 class="card-title">Nuevo proveedor</h2></div>
+                <div class="card-body">
+                  <form id="nuevoProveedor" class="section-form">
+                    <div class="field"><label for="nombreProveedor">Nombre</label><input id="nombreProveedor" required maxlength="100" /></div>
+                    <div class="field"><label for="telefonoProveedor">Teléfono opcional</label><input id="telefonoProveedor" type="tel" maxlength="20" /></div>
+                    <button class="btn secondary" type="submit">Crear proveedor</button>
+                  </form>
+                </div>
+              </section>
+            </div>
+          </div>
+</div>
+      </main>
+    </div>
+
+    <div class="toast-region" aria-live="polite"></div>
+    <script src="js/perfiles.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/proveedores.js"></script>
+  </body>
+</html>

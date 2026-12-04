@@ -11,12 +11,12 @@ from sqlalchemy.exc import IntegrityError, OperationalError, TimeoutError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
-from backend.auth import dueno_actual, usuario_actual, verificar_origen
+from backend.auth import caja_actual, dueno_actual, usuario_actual, verificar_origen
 from backend.datos import get_db
-from backend.rutas import cierres, fiado, productos, proveedores, usuarios, ventas
+from backend.rutas import cierres, fiado, negocio, productos, proveedores, usuarios, ventas
 from backend.servicios.excepciones import ErrorNegocio
 
-app = FastAPI(title="Colmado Fiado", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
+app = FastAPI(title="Administrador de Colmado", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
 api = APIRouter(prefix="/api", dependencies=[Depends(verificar_origen)])
 log = logging.getLogger("colmado")
 
@@ -89,11 +89,12 @@ async def error_inesperado(_request: Request, exc: Exception):
 
 
 api.include_router(usuarios.router)
-api.include_router(cierres.router, dependencies=[Depends(usuario_actual)])
-api.include_router(fiado.router, dependencies=[Depends(usuario_actual)])
+api.include_router(cierres.router, dependencies=[Depends(dueno_actual)])
+api.include_router(fiado.router, dependencies=[Depends(caja_actual)])
 api.include_router(productos.router, dependencies=[Depends(usuario_actual)])
 api.include_router(proveedores.router, dependencies=[Depends(dueno_actual)])
-api.include_router(ventas.router, dependencies=[Depends(usuario_actual)])
+api.include_router(ventas.router, dependencies=[Depends(caja_actual)])
+api.include_router(negocio.router, dependencies=[Depends(dueno_actual)])
 app.include_router(api)
 
 

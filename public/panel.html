@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es-DO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Resumen · Mi Colmado</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/negocio.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" data-business-nav aria-label="Navegación principal"></aside>
+      <div class="sidebar-overlay"></div>
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-start">
+            <button type="button" class="icon-button mobile-menu" data-menu-toggle aria-label="Abrir menú">☰</button>
+            <div><p class="eyebrow">Negocio</p><p class="topbar-title">Resumen</p></div>
+          </div>
+        </header>
+        <div class="content">
+
+          <section class="page-heading business-heading">
+            <div><h1>Resumen del negocio</h1><p id="panelFecha"></p></div>
+            <div class="quick-actions">
+              <a class="btn" href="venta_caja.html">Registrar venta</a>
+              <a class="btn secondary" href="cierre_diario.html">Revisar caja</a>
+            </div>
+          </section>
+          <p id="panelEstado" class="business-status" role="status">Cargando resumen…</p>
+          <section class="kpi-grid business-kpis" aria-label="Indicadores del día">
+            <a href="historial.html" class="kpi-card"><span class="kpi-label">Ventas de hoy</span><strong class="kpi-value" id="kVentas">—</strong><span id="kFacturas"></span></a>
+            <a href="estado_cuenta.html" class="kpi-card"><span class="kpi-label">Por cobrar</span><strong class="kpi-value" id="kCobrar">—</strong><span id="kClientes"></span></a>
+            <a href="cierre_diario.html" class="kpi-card"><span class="kpi-label">Efectivo esperado</span><strong class="kpi-value" id="kEfectivo">—</strong><span id="kCaja"></span></a>
+            <a href="inventario.html" class="kpi-card"><span class="kpi-label">Productos por reponer</span><strong class="kpi-value" id="kStock">—</strong></a>
+          </section>
+          <div class="business-layout">
+            <section class="card business-card">
+              <div class="card-header"><h2 class="card-title">Ventas de los últimos 7 días</h2></div>
+              <div class="card-body">
+                <div id="chart" class="chart"></div>
+                <p id="resumenModos" class="business-hint"></p>
+              </div>
+            </section>
+            <section class="card business-card">
+              <div class="card-header"><h2 class="card-title">Reposición de inventario</h2></div>
+              <div class="card-body"><ul class="stock-list" id="stockBajo"></ul><a href="inventario.html">Ver inventario</a></div>
+            </section>
+          </div>
+
+        </div>
+      </main>
+    </div>
+
+    <div class="toast-region" aria-live="polite"></div>
+    <script src="js/perfiles.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/panel.js"></script>
+  </body>
+</html>

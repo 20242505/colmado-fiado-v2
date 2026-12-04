@@ -5,13 +5,14 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.auth import UsuarioActual, abrir_sesion, cerrar_sesion, dueno_actual, validar_credenciales
+from backend.auth import UsuarioActual, abrir_sesion, cerrar_sesion, dueno_actual, usuario_actual, validar_credenciales
 from backend.datos import get_db
+from backend.modelos import Usuario
 from backend.servicios import servicio_usuarios
 
 router = APIRouter(tags=["Usuarios y login"])
 
-Rol = Literal["dueno", "empleado"]
+Rol = Literal["dueno", "empleado", "inventario"]
 
 
 class LoginDto(BaseModel):
@@ -45,6 +46,11 @@ def iniciar_sesion(datos: LoginDto, request: Request, response: Response, db: Se
 @router.post("/auth/logout", status_code=204)
 def salir(request: Request, response: Response, db: Session = Depends(get_db)):
     cerrar_sesion(db, request, response)
+
+
+@router.get("/auth/perfil")
+def perfil(actual: UsuarioActual = Depends(usuario_actual), db: Session = Depends(get_db)):
+    return servicio_usuarios.a_dict(db.get(Usuario, actual.id_usuario), actual.rol)
 
 
 @router.get("/usuarios", dependencies=[Depends(dueno_actual)])

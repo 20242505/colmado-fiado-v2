@@ -1,12 +1,16 @@
 # Responsable: Miguelangel. Endpoints de ventas de contado.
 # Los errores de negocio los convierte main.py en {codigo, mensaje}.
+from datetime import date
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.auth import UsuarioActual, usuario_actual
 from backend.datos import get_db
+from backend.modelos import Cliente, Venta
 from backend.servicios import servicio_ventas as servicio
+from backend.servicios.jornada import del_dia, hoy_rd
 
 router = APIRouter(prefix="/ventas", tags=["Ventas de Contado"])
 
@@ -49,10 +53,29 @@ def registrar_venta_contado(payload: VentaContadoCreate, db: Session = Depends(g
 
 
 @router.get("")
-def listar_ventas(db: Session = Depends(get_db)):
-    return {"data": [_venta_a_dict(v) for v in servicio.listar_ventas(db)]}
+def listar_ventas(db: Session = Depends(get_db), vendedor: UsuarioActual = Depends(usuario_actual)):
+    filtro = vendedor.id_usuario if vendedor.rol != "dueno" else None
+    return {"data": [_venta_a_dict(v) for v in servicio.listar_ventas(db, filtro)]}
+
+
+@router.get("/historial")
+def historial(fecha: date | None = None, db: Session = Depends(get_db),
+              vendedor: UsuarioActual = Depends(usuario_actual)):
+    consulta = select(Venta, Cliente.nombre).outerjoin(
+        Cliente, Cliente.id_cliente == Venta.id_cliente,
+    ).where(del_dia(Venta.fecha, fecha or hoy_rd()))
+    if vendedor.rol != "dueno":
+        consulta = consulta.where(Venta.id_usuario == vendedor.id_usuario)
+    filas = db.execute(consulta.order_by(Venta.fecha.desc(), Venta.id_venta.desc()).limit(201)).all()
+    return {"data": [
+        {"id": v.id_venta, "fecha": v.fecha, "tipo": "credito" if v.tipo == "fiado" else v.tipo,
+         "cliente": nombre, "total": v.total, "nota": v.nota}
+        for v, nombre in filas[:200]
+    ], "hay_mas": len(filas) > 200}
 
 
 @router.get("/{venta_id}")
-def obtener_venta(venta_id: int, db: Session = Depends(get_db)):
-    return _venta_a_dict(servicio.obtener_venta(db, venta_id))
+def obtener_venta(venta_id: int, db: Session = Depends(get_db),
+                  vendedor: UsuarioActual = Depends(usuario_actual)):
+    filtro = vendedor.id_usuario if vendedor.rol != "dueno" else None
+    return _venta_a_dict(servicio.obtener_venta(db, venta_id, filtro))

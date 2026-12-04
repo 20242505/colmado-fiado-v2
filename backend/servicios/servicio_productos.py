@@ -1,6 +1,6 @@
 # Responsable: Miguelangel. Logica de negocio: categorias, productos y stock.
 from decimal import Decimal
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from backend.modelos import Categoria, Producto
 from backend.servicios.excepciones import NoEncontradoError, ReglaNegocioError
@@ -66,8 +66,17 @@ def obtener_producto(db: Session, producto_id: int) -> Producto:
     return producto
 
 
-def actualizar_producto(db: Session, producto_id: int, **cambios) -> Producto:
-    producto = obtener_producto(db, producto_id)
+def actualizar_producto(db: Session, producto_id: int, stock_anterior: int | None = None, **cambios) -> Producto:
+    producto = db.scalar(select(Producto).where(
+        Producto.id_producto == producto_id, Producto.activo,
+    ).with_for_update())
+    if producto is None:
+        raise NoEncontradoError("Producto no encontrado")
+    if cambios.get("existencia") is not None and producto.existencia != stock_anterior:
+        raise ReglaNegocioError(
+            "La existencia cambió mientras editabas. Actualiza el inventario antes de volver a guardar.",
+            "STOCK_CAMBIO", 409,
+        )
     if cambios.get("id_categoria") is not None and db.get(Categoria, cambios["id_categoria"]) is None:
         raise ReglaNegocioError("La categoria indicada no existe")
     for campo, valor in cambios.items():

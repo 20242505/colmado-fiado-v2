@@ -10,7 +10,7 @@ from backend.servicios import servicio_fiado as servicio
 from backend.servicios.excepciones import ErrorNegocio
 from backend.servicios.servicio_ventas import agrupar_lineas
 
-router = APIRouter(tags=["Clientes y fiado"])
+router = APIRouter(tags=["Clientes y crédito"])
 
 
 class DatosCliente(BaseModel):
@@ -88,7 +88,8 @@ def estado_cuenta(cliente_id: int, db: Session = Depends(get_db)):
     return servicio.estado_cuenta(db, cliente_id)
 
 
-@router.post("/fiado/ventas", status_code=201)
+@router.post("/fiado/ventas", status_code=201, include_in_schema=False)
+@router.post("/ventas/credito", status_code=201)
 def fiar(datos: VentaFiada, request: Request, db: Session = Depends(get_db),
          vendedor: UsuarioActual = Depends(usuario_actual)):
     autorizador = None
@@ -104,11 +105,13 @@ def fiar(datos: VentaFiada, request: Request, db: Session = Depends(get_db),
     return servicio.registrar_venta(db, datos.id_cliente, vendedor.id_usuario, pedido, datos.nota, autorizador)
 
 
-@router.post("/fiado/abonos", status_code=201)
+@router.post("/fiado/abonos", status_code=201, include_in_schema=False)
+@router.post("/abonos", status_code=201)
 def abonar(datos: Abono, db: Session = Depends(get_db), cajero: UsuarioActual = Depends(usuario_actual)):
     return servicio.registrar_abono(db, datos.id_cliente, cajero.id_usuario, datos.monto, datos.nota)
 
 
-@router.get("/fiado/saldo-en-la-calle")
+@router.get("/fiado/saldo-en-la-calle", dependencies=[Depends(dueno_actual)], include_in_schema=False)
+@router.get("/creditos/saldo-pendiente", dependencies=[Depends(dueno_actual)])
 def saldo_calle(db: Session = Depends(get_db)):
     return servicio.saldo_en_la_calle(db)

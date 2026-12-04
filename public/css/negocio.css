@@ -1,0 +1,58 @@
+.nav-symbol {
+  width: 1.1rem;
+  color: #bfd7c9;
+  text-align: center;
+  font-size: 1.1rem;
+}
+.sidebar .brand-mark {
+  font: 800 1.35rem "Manrope", sans-serif;
+}
+.sidebar nav .nav-list + .nav-label { margin-top: 19px; }
+.sidebar .user-role { display: block; }
+.business-heading { margin-bottom: 1.4rem; }
+.business-heading p { margin: .45rem 0 0; color: var(--muted); }
+.business-heading h1 { margin: 0; }
+.quick-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
+.business-heading .quick-actions { margin-top: 1rem; }
+.business-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(17rem, 1fr); gap: 1.15rem; align-items: start; }
+.business-stack { display: grid; gap: 1rem; }
+.business-stack > * { min-width: 0; }
+.business-card .card-body { display: grid; gap: 1rem; }
+.business-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.business-kpis a { display: flex; flex-direction: column; gap: .35rem; text-decoration: none; }
+.business-kpis a:hover { border-color: var(--brand); }
+.business-kpis .kpi-value { margin: .35rem 0 0; overflow-wrap: anywhere; }
+.business-kpis a > span:last-child { position: relative; z-index: 1; color: var(--muted); font-size: .82rem; }
+.business-kpis .kpi-card::after { display: none; }
+.chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .45rem; min-height: 11rem; }
+.chart-column { display: grid; grid-template-rows: 1fr auto; align-items: end; gap: .4rem; text-align: center; font-size: .78rem; color: var(--muted); }
+.chart-bar { width: min(2.6rem, 79%); margin-inline: auto; border-radius: .5rem .5rem .18rem .18rem; background: #44866a; }
+.chart-column:last-child .chart-bar { background: #b85218; }
+.stock-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.stock-list li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-bottom: 1px solid var(--line); padding: .6rem 0; }
+.stock-list small { white-space: nowrap; color: var(--muted); }
+.business-hint { color: var(--muted); margin: 0; }
+.business-status { margin: 0 0 .7rem; }
+.business-status:empty { display: none; }
+.checkout-list { list-style: none; margin: 0; padding: 0; }
+.checkout-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .9rem; padding: .65rem 0; border-bottom: 1px solid var(--line); }
+.checkout-list small { display: block; color: var(--muted); }
+.checkout-list .btn { min-height: auto; padding: .35rem .6rem; }
+.checkout-total { display: flex; justify-content: space-between; align-items: center; font-size: 1.3rem; font-weight: 700; border-top: 1px solid var(--line); padding-top: 1rem; margin: 0; }
+.section-form { display: grid; gap: .85rem; }
+.section-form .btn { justify-self: start; }
+.business-toolbar { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; }
+.business-table { width: 100%; border-collapse: collapse; text-align: left; }
+.business-table :is(th,td) { padding: .8rem .9rem; border-bottom: 1px solid var(--line); }
+.business-table th { color: var(--muted); font-size: .82rem; }
+.business-table td { vertical-align: middle; }
+.table-scroll { overflow-x: auto; }
+.business-table .amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.business-table .btn { white-space: nowrap; }
+[hidden] { display: none !important; }
+@media (max-width: 1160px) { .business-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 950px) { .business-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) {
+  .business-kpis { grid-template-columns: minmax(0, 1fr); }
+  .checkout-list li { gap: .4rem; }
+}

@@ -1,8 +1,8 @@
-# Sistema para colmados (fiado y reposición inteligente)
+# Mi Colmado
 
 Proyecto final de **Análisis y Diseño de Sistemas** — Tecnólogo en Desarrollo de Software, ITLA (República Dominicana).
 
-Un sistema que le da al colmadero control sobre el **fiado**, el **inventario** y el **dinero del día**.
+Administrador de negocio para ventas de contado y a crédito, inventario, proveedores, abonos y cierre de caja.
 
 ## Problemas que resuelve
 
@@ -30,6 +30,8 @@ Un sistema que le da al colmadero control sobre el **fiado**, el **inventario** 
 ## Arquitectura
 
 FastAPI sirve la interfaz en HTML, CSS y JavaScript desde `public/` y concentra la API en `/api`. Supabase aloja PostgreSQL con el esquema privado `colmado`. Las mutaciones usan la identidad de la sesión y las operaciones que cambian deuda, stock o pagos se ejecutan en transacciones.
+
+El propietario tiene el panel, las compras, el cierre y el control de accesos. Caja registra ventas de contado y a crédito, gestiona clientes y abonos, y consulta sus propias ventas. Inventario mantiene productos, categorías y existencias. Las ventas conservan el costo de la mercancía al momento de vender. Después del cierre, la jornada no admite ventas, abonos ni gastos nuevos.
 
 ## Arranque local
 

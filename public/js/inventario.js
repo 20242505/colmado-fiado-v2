@@ -10,8 +10,8 @@
   async function load() {
     try {
       const [productos, categorias] = await Promise.all([
-        api(`${API.inventario}/productos`),
-        api(`${API.inventario}/productos/categorias`),
+        api(`${API}/productos`),
+        api(`${API}/productos/categorias`),
       ]);
       categoryIds = new Map(categorias.data.map((c) => [c.nombre, c.id_categoria]));
       const names = new Map(categorias.data.map((c) => [c.id_categoria, c.nombre]));
@@ -36,7 +36,7 @@
   // Si la categoría escrita no existe todavía, se crea.
   async function categoryId(name) {
     if (categoryIds.has(name)) return categoryIds.get(name);
-    const created = await api(`${API.inventario}/productos/categorias`, {
+    const created = await api(`${API}/productos/categorias`, {
       method: "POST",
       body: { nombre: name },
     });
@@ -176,6 +176,7 @@
     }
     const existencia = el("productStock").valueAsNumber;
     const body = {
+      codigo,
       nombre,
       precio_compra: el("purchasePrice").valueAsNumber,
       precio_venta: el("salePrice").valueAsNumber,
@@ -184,21 +185,11 @@
     try {
       body.categoria_id = await categoryId(categoria);
       if (id) {
-        await api(`${API.inventario}/productos/${id}`, { method: "PUT", body });
-        // La existencia no se edita directo: se registra como ajuste (entrada o salida) con su motivo.
-        const before = products.find((p) => p.id === id).existencia;
-        if (existencia !== before) {
-          await api(`${API.inventario}/productos/${id}/stock/ajustar`, {
-            method: "POST",
-            body: {
-              cantidad: Math.abs(existencia - before),
-              tipo: existencia > before ? "ENTRADA" : "SALIDA",
-              motivo: "Ajuste manual desde la pantalla de inventario",
-            },
-          });
-        }
+        const anterior = products.find((p) => p.id === id).existencia;
+        if (existencia !== anterior) Object.assign(body, { stock: existencia, stock_anterior: anterior });
+        await api(API + "/productos/" + id, { method: "PUT", body });
       } else {
-        await api(`${API.inventario}/productos`, {
+        await api(`${API}/productos`, {
           method: "POST",
           body: { ...body, codigo, stock: existencia },
         });
@@ -256,6 +247,5 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  el("dataMode").textContent = "Datos reales";
   load();
 })();

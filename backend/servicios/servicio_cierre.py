@@ -1,27 +1,16 @@
 # Responsable: Pedro Eusebio. Cierre diario: ventas, fiado, abonos, gastos, ganancia y efectivo esperado.
-from datetime import date, datetime, time, timedelta
-from zoneinfo import ZoneInfo
+from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.modelos import Abono, CierreDiario, DetalleVenta, Gasto, Producto, Venta
 from backend.servicios.excepciones import ErrorNegocio
+from backend.servicios.jornada import ZONA_RD, bloquear_dia, del_dia as _del_dia, exigir_dia_abierto, hoy_rd
 from backend.servicios.servicio_usuarios import exigir_dueno
 
 CENTAVO = Decimal("0.01")
-ZONA_RD = ZoneInfo("America/Santo_Domingo")
-
-
-def hoy_rd() -> date:
-    return datetime.now(ZONA_RD).date()
-
-
-def _del_dia(columna, fecha: date):
-    inicio = datetime.combine(fecha, time.min, ZONA_RD)
-    fin = datetime.combine(fecha + timedelta(days=1), time.min, ZONA_RD)
-    return and_(columna >= inicio, columna < fin)
 
 
 def _suma(db: Session, columna, *filtros) -> Decimal:
@@ -38,8 +27,8 @@ def calcular_resumen(db: Session, fecha: date) -> dict:
     cantidad_ventas = db.query(func.count(Venta.id_venta)).filter(_del_dia(Venta.fecha, fecha)).scalar()
     abonos = _suma(db, Abono.monto, _del_dia(Abono.fecha, fecha))
 
-    # Costo de lo vendido = cantidad vendida x precio de compra del producto.
-    costo = Decimal(db.query(func.coalesce(func.sum(DetalleVenta.cantidad * Producto.precio_compra), 0))
+    costo_unitario = func.coalesce(DetalleVenta.costo_unitario, Producto.precio_compra)
+    costo = Decimal(db.query(func.coalesce(func.sum(DetalleVenta.cantidad * costo_unitario), 0))
                     .join(Venta, Venta.id_venta == DetalleVenta.id_venta)
                     .join(Producto, Producto.id_producto == DetalleVenta.id_producto)
                     .filter(_del_dia(Venta.fecha, fecha)).scalar()).quantize(CENTAVO)
@@ -85,11 +74,8 @@ def _validar_dia(fecha: date) -> None:
 
 
 def registrar_gasto(db: Session, id_usuario: int, descripcion: str, tipo: str, monto: Decimal) -> dict:
-    hoy = hoy_rd()
-    db.execute(select(func.pg_advisory_xact_lock(65001, hoy.toordinal())))
-    if db.query(CierreDiario).filter(CierreDiario.fecha == hoy).count():
-        raise ErrorNegocio("El día de hoy ya se cerró: no se pueden registrar más gastos.", "DIA_CERRADO", 409)
-    gasto = Gasto(id_usuario=id_usuario, descripcion=descripcion.strip(), tipo=tipo, monto=monto)
+    fecha = exigir_dia_abierto(db)
+    gasto = Gasto(id_usuario=id_usuario, descripcion=descripcion.strip(), tipo=tipo, monto=monto, fecha=fecha)
     db.add(gasto)
     db.commit()  # usuario inexistente -> IntegrityError -> 400 REFERENCIA_INVALIDA (main.py)
     db.refresh(gasto)
@@ -101,7 +87,7 @@ def cerrar_dia(db: Session, id_usuario: int, fecha: date, efectivo_contado: Deci
                observaciones: str | None) -> dict:
     exigir_dueno(db, id_usuario, "cerrar el día")
     _validar_dia(fecha)
-    db.execute(select(func.pg_advisory_xact_lock(65001, fecha.toordinal())))
+    bloquear_dia(db, fecha)
     if db.query(CierreDiario).filter(CierreDiario.fecha == fecha).count():
         raise ErrorNegocio("Ese día ya está cerrado.", "DIA_CERRADO", 409)
 
