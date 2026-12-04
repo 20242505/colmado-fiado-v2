@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Caja: fiar ventas y registrar abonos." />
+    <title>Caja · Colmado Fiado</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/venta_caja.css" />
+  </head>
+  <body>
+    <!-- Responsable: Ian Lara (front end). Caja: fiar ventas y registrar abonos. -->
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navegación principal">
+        <a class="brand" href="inventario.html">
+          <span class="brand-mark"
+            ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M3 10h18M5 10v10h14V10M4 4h16l1 6H3l1-6Z" />
+              <path d="M9 14h6" /></svg
+          ></span>
+          <span
+            ><span class="brand-name">Colmado Fiado</span
+            ><span class="brand-caption">Control del negocio</span></span
+          >
+        </a>
+        <p class="nav-label">Operaciones</p>
+        <ul class="nav-list">
+          <li>
+            <a class="nav-link active" aria-current="page" href="venta_caja.html"
+              ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2Z" />
+                <path d="M9 7h6M9 11h6" /></svg
+              >Caja y ventas</a
+            >
+          </li>
+          <li>
+            <a class="nav-link" href="inventario.html"
+              ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="m21 8-9 5-9-5 9-5 9 5Z" />
+                <path d="m3 8 9 5 9-5v8l-9 5-9-5V8Z" /></svg
+              >Inventario</a
+            >
+          </li>
+          <li>
+            <a class="nav-link" href="clientes.html"
+              ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path
+                  d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
+                /></svg
+              >Clientes y fiado</a
+            >
+          </li>
+          <li>
+            <a class="nav-link" href="estado_cuenta.html"
+              ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M3 3v18h18M7 16l4-4 3 3 5-7" /></svg
+              >Estados de cuenta</a
+            >
+          </li>
+        </ul>
+        <p class="nav-label">Administración</p>
+        <ul class="nav-list">
+          <li>
+            <a class="nav-link" href="cierre_diario.html"
+              ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18M8 15h2M14 15h2" /></svg
+              >Cierre diario</a
+            >
+          </li>
+          <li>
+            <a class="nav-link" href="usuarios.html"
+              ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M12 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+                <path
+                  d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21h-4v-.08a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3v-4h.08a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3h4v.08a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21v4h-.08a1.7 1.7 0 0 0-1.55 1Z"
+                /></svg
+              >Usuarios</a
+            >
+          </li>
+        </ul>
+        <div class="sidebar-bottom">
+          <div class="user-card">
+            <span class="avatar" data-session-initials>PE</span
+            ><span class="user-meta"
+              ><span class="user-name" data-session-name>Vista de prueba</span
+              ><span class="user-role" data-session-role>Demostración</span></span
+            ><a
+              class="icon-button ghost"
+              href="login.html"
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+              data-logout
+            >
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path
+                  d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"
+                />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </aside>
+      <div class="sidebar-overlay" aria-hidden="true"></div>
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-start">
+            <button
+              class="icon-button mobile-menu"
+              type="button"
+              aria-label="Abrir menú"
+              data-menu-toggle
+            >
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div>
+              <p class="eyebrow">Operaciones</p>
+              <p class="topbar-title">Caja</p>
+            </div>
+          </div>
+          <div class="topbar-end">
+            <span class="today" data-today></span
+            ><span class="demo-badge" id="dataMode">Datos reales</span>
+          </div>
+        </header>
+        <div class="content">
+          <section class="page-heading">
+            <div>
+              <h1>Fiar y cobrar</h1>
+              <p>Elige un cliente para fiarle una venta o registrarle un abono.</p>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-body">
+              <div class="field" style="max-width: 24rem">
+                <label for="sel">Cliente</label>
+                <select id="sel"></select>
+              </div>
+            </div>
+          </section>
+          <div class="kpi-grid" id="res" hidden style="margin-bottom: 16px">
+            <article class="kpi-card" id="sbox">
+              <span class="kpi-label">Saldo pendiente</span>
+              <p class="kpi-value" id="saldo">RD$0.00</p>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Crédito disponible</span>
+              <p class="kpi-value" id="disp">RD$0.00</p>
+            </article>
+          </div>
+          <p id="aviso" role="status" class="form-error"></p>
+          <fieldset id="fs" disabled style="border: 0; margin: 0; padding: 0">
+            <div class="form-grid">
+              <section class="card">
+                <div class="card-header">
+                  <h2 class="card-title">Fiar una venta</h2>
+                </div>
+                <div class="card-body">
+                  <form id="fv">
+                    <div class="form-grid" style="margin-bottom: 12px">
+                      <div class="field">
+                        <label for="prod">Producto</label>
+                        <select id="prod"></select>
+                      </div>
+                      <div class="field">
+                        <label for="cant">Cantidad</label>
+                        <input id="cant" type="number" min="1" step="1" value="1" />
+                      </div>
+                    </div>
+                    <button type="button" class="btn secondary" id="agregar" style="margin-bottom: 14px">
+                      Agregar
+                    </button>
+                    <ul class="lineas" id="lineas"></ul>
+                    <div class="total"><span>Total</span><strong id="total">RD$0.00</strong></div>
+                    <div class="field" style="margin: 14px 0">
+                      <label for="vd">Nota</label>
+                      <input id="vd" maxlength="250" placeholder="Opcional" />
+                    </div>
+                    <button class="btn" id="fiar" type="submit">Fiar venta</button>
+                  </form>
+                </div>
+              </section>
+              <section class="card">
+                <div class="card-header">
+                  <h2 class="card-title">Registrar abono</h2>
+                </div>
+                <div class="card-body">
+                  <form id="fa">
+                    <div class="field" style="margin-bottom: 14px">
+                      <label class="required" for="am">Monto (RD$)</label>
+                      <input id="am" type="number" min="0.01" step="0.01" required />
+                    </div>
+                    <button class="btn" type="submit">Registrar abono</button>
+                  </form>
+                </div>
+              </section>
+            </div>
+          </fieldset>
+        </div>
+      </main>
+    </div>
+    <!-- Autorización del dueño cuando un empleado fía por encima del límite. -->
+    <div class="modal" id="authModal" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <div>
+            <h2>Autorización del dueño</h2>
+            <p class="card-subtitle">
+              Esta venta supera el límite del cliente. Pide al dueño su usuario y contraseña para
+              autorizarla.
+            </p>
+          </div>
+          <button class="icon-button ghost" type="button" aria-label="Cerrar" data-modal-close>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <form id="authForm">
+          <div class="modal-body form-grid">
+            <div class="field full">
+              <label class="required" for="authUser">Usuario del dueño</label
+              ><input id="authUser" autocomplete="off" required />
+            </div>
+            <div class="field full">
+              <label class="required" for="authPass">Contraseña</label
+              ><input id="authPass" type="password" autocomplete="current-password" required />
+            </div>
+            <p class="form-error full" id="authError"></p>
+          </div>
+          <div class="modal-footer">
+            <button class="btn secondary" type="button" data-modal-close>Cancelar</button>
+            <button class="btn" type="submit">Autorizar venta</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="toast-region" aria-live="polite"></div>
+    <script src="js/app.js"></script>
+    <script>
+      const { API, api: llamar, session, setModal } = ColmadoUI;
+      const $ = (s) => document.querySelector(s);
+      const rd = (n) => new Intl.NumberFormat("es-DO", { style: "currency", currency: "DOP" }).format(n ?? 0);
+      const esc = (s) =>
+        String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      function aviso(t, err) {
+        const a = $("#aviso");
+        a.textContent = t;
+        a.style.color = err ? "var(--danger)" : "var(--brand)";
+      }
+      const api = (p, o = {}) => llamar(API.fiado + p, o);
+      const yo = session();
+
+      let cs = [],
+        prods = [],
+        lineas = [];
+      async function cargar() {
+        const id = $("#sel").value;
+        cs = await api("/clientes");
+        $("#sel").innerHTML =
+          '<option value="">Elige un cliente</option>' +
+          cs.filter((c) => c.activo).map((c) => `<option value="${c.idCliente}">${esc(c.nombre)}</option>`).join("");
+        $("#sel").value = id;
+        resumen();
+      }
+      // El catálogo y el precio final vienen de la API del colmado.
+      async function cargarProductos() {
+        try {
+          const { data } = await llamar(API.inventario + "/productos");
+          prods = data;
+          $("#prod").innerHTML = prods
+            .map(
+              (p) =>
+                `<option value="${p.id_producto}" ${p.existencia > 0 ? "" : "disabled"}>${esc(p.nombre)} · ${rd(p.precio_venta)}${p.existencia > 0 ? "" : " (agotado)"}</option>`,
+            )
+            .join("");
+        } catch (e) {
+          $("#prod").innerHTML = "";
+          aviso(e.message || "No se pudo cargar el catálogo de productos.", true);
+        }
+      }
+      function resumen() {
+        const c = cs.find((x) => x.idCliente == $("#sel").value);
+        $("#res").hidden = $("#fs").disabled = !c;
+        if (!c) return;
+        $("#saldo").textContent = rd(c.saldo);
+        $("#sbox").classList.toggle("kpi-accent-dark", c.saldo > 0);
+        $("#disp").textContent = rd(c.disponible);
+      }
+      function pintarLineas() {
+        $("#lineas").innerHTML = lineas
+          .map((l, i) => {
+            const p = prods.find((x) => x.id_producto == l.idProducto);
+            return `<li><span>${l.cantidad} × ${esc(p.nombre)}</span><span>${rd(p.precio_venta * l.cantidad)} <button type="button" class="icon-button ghost" data-q="${i}" aria-label="Quitar">×</button></span></li>`;
+          })
+          .join("");
+        $("#total").textContent = rd(
+          lineas.reduce((s, l) => s + prods.find((x) => x.id_producto == l.idProducto).precio_venta * l.cantidad, 0),
+        );
+      }
+      $("#agregar").onclick = () => {
+        const idProducto = Number($("#prod").value),
+          cantidad = Number($("#cant").value);
+        if (!idProducto || !(cantidad >= 1)) return aviso("Elige un producto y una cantidad de al menos 1.", true);
+        const l = lineas.find((x) => x.idProducto == idProducto);
+        if (l) l.cantidad += cantidad;
+        else lineas.push({ idProducto, cantidad });
+        $("#cant").value = 1;
+        aviso("");
+        pintarLineas();
+      };
+      $("#lineas").onclick = (e) => {
+        const i = e.target.dataset.q;
+        if (i == null) return;
+        lineas.splice(i, 1);
+        pintarLineas();
+      };
+      $("#sel").onchange = () => {
+        aviso("");
+        resumen();
+      };
+
+      async function fiar(autorizacion = {}) {
+        const r = await api("/fiado/ventas", {
+          method: "POST",
+          body: {
+            idCliente: Number($("#sel").value),
+            productos: lineas,
+            ...autorizacion,
+            nota: $("#vd").value.trim() || null,
+          },
+        });
+        lineas = [];
+        pintarLineas();
+        $("#vd").value = "";
+        await cargar();
+        aviso(`Venta fiada por ${rd(r.total)} registrada.` + (r.aviso ? " " + r.aviso : ""));
+      }
+      $("#fv").onsubmit = async (e) => {
+        e.preventDefault();
+        if (!lineas.length) return aviso("Agrega al menos un producto a la venta.", true);
+        const b = $("#fiar");
+        b.disabled = true;
+        try {
+          await fiar();
+        } catch (err) {
+          if (err.codigo === "LIMITE_EXCEDIDO" && yo?.rolClave === "dueno") {
+            if (confirm(err.message + "\n\n¿Autorizas la venta como dueño?")) {
+              try {
+                await fiar({ autorizarComoDueno: true });
+              } catch (err2) {
+                aviso(err2.message, true);
+              }
+            }
+          } else if (err.codigo === "LIMITE_EXCEDIDO") {
+            $("#authForm").reset();
+            $("#authError").textContent = "";
+            setModal($("#authModal"), true);
+            aviso(err.message, true);
+          } else aviso(err.message, true);
+        }
+        b.disabled = false;
+      };
+      // La API verifica al dueño para esta venta y conserva la sesión del cajero.
+      $("#authForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const boton = e.target.querySelector('button[type="submit"]');
+        boton.disabled = true;
+        $("#authError").textContent = "";
+        try {
+          await fiar({ autorizacion: {
+            nombre_usuario: $("#authUser").value.trim(),
+            clave: $("#authPass").value,
+          } });
+          setModal($("#authModal"), false);
+        } catch (err) {
+          $("#authError").textContent = err.message;
+        } finally {
+          $("#authPass").value = "";
+          boton.disabled = false;
+        }
+      };
+      $("#fa").onsubmit = async (e) => {
+        e.preventDefault();
+        const b = e.target.querySelector("button"),
+          m = Number($("#am").value);
+        b.disabled = true;
+        try {
+          const r = await api("/fiado/abonos", {
+            method: "POST",
+            body: { idCliente: Number($("#sel").value), monto: m },
+          });
+          e.target.reset();
+          await cargar();
+          aviso(`Abono de ${rd(m)} registrado.` + (r.cuentaSaldada ? " La cuenta quedó saldada." : ""));
+        } catch (err) {
+          aviso(err.message, true);
+        }
+        b.disabled = false;
+      };
+      cargar().catch((e) => aviso("No se pudo cargar la lista de clientes: " + e.message, true));
+      cargarProductos();
+    </script>
+  </body>
+</html>

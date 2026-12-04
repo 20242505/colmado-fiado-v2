@@ -1,0 +1,10 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "colmado-fiado-v2",
+  "db": {
+    "major_version": 17,
+    "seed": {
+      "enabled": false
+    }
+  }
+}

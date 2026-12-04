@@ -1,1 +1,0 @@
-Responsable: Pedro Eusebio. Servicio REST de cierre diario, gastos y login/usuarios en Python (FastAPI), puerto 5003. Dependencias: requirements.txt. La carpeta src/ y pom.xml son la plantilla Java que no se usó.

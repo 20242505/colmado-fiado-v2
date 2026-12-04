@@ -1,6 +1,10 @@
 # --- Secretos: la conexión real a la base de datos ---
 .env
+.env.*
 !.env.example
+.vercel/
+supabase/.temp/
+.pytest_cache/
 
 # --- .NET (C#) ---
 bin/

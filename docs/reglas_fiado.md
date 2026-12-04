@@ -1,6 +1,6 @@
 # Reglas de negocio del fiado
 
-Responsable: Eddian Hernández. Estas reglas las aplica el servicio `servicios/fiado/` (clase `ServicioFiado`).
+Responsable: Eddian Hernández. Estas reglas las aplica [el servicio de fiado](../backend/servicios/servicio_fiado.py).
 
 ## 1. Reglas acordadas por el equipo
 
@@ -23,8 +23,8 @@ Se eligió siempre la opción más simple de explicar y de programar.
 |---|---|---|
 | D1 | ¿Se guarda el saldo en una columna? | **No.** Se calcula cada vez (R1). Evita saldos desactualizados. |
 | D2 | ¿"No supera el límite" incluye llegar exacto al límite? | **Sí.** Si saldo + venta = límite, se permite. Solo se rechaza si es **mayor**. |
-| D3 | ¿Cómo autoriza el dueño la excepción? | La petición trae `idUsuarioAutoriza`. El servicio verifica que ese usuario exista, esté activo y tenga rol `dueno`. Si el que vende ya es el dueño, igual debe enviar su id en `idUsuarioAutoriza`: así la excepción siempre es una decisión consciente y queda registrada. |
-| D4 | ¿Cómo se sabe quién hace la petición si el login todavía no existe? | Cada petición trae `idUsuario`. El servicio valida que el usuario exista, esté activo y tenga el rol necesario. Cuando el módulo de login esté listo, ese id saldrá de la sesión. |
+| D3 | ¿Cómo autoriza el dueño la excepción? | El dueño confirma desde su sesión o el cajero presenta las credenciales del dueño para esa venta. Siempre se guarda el usuario que autorizó. |
+| D4 | ¿Cómo se registra quién hizo la operación? | La API toma el operador de la sesión autenticada y comprueba su rol. |
 | D5 | ¿Un abono puede ser mayor que el saldo? | **No.** Se rechaza. El saldo nunca queda negativo (no manejamos "saldo a favor"). Tampoco se acepta abono si el saldo es 0. |
 | D6 | ¿Qué es exactamente el "primer fiado pendiente"? | Se recorren los movimientos en orden de fecha llevando el saldo. El **primer fiado pendiente** es el primer fiado que se hizo después de la última vez que el saldo quedó en 0 (o desde el inicio). La **fecha de referencia** del atraso es la más reciente entre el último abono y ese primer fiado pendiente. Ejemplos: <br>• Nunca abonó → cuenta desde su primer fiado. <br>• Abonó parcial hace 25 días y no ha vuelto a pagar → cuenta desde ese abono. <br>• Saldó todo hace 100 días y hoy fió de nuevo → cuenta desde hoy (no sale atrasado de una vez). |
 | D7 | ¿"Más de N días" es > o ≥? | **Mayor estricto.** Con N = 15, a los 15 días todavía no está atrasado; a los 16 sí. Se cuentan días completos. |
