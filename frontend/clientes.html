@@ -1,92 +1,317 @@
 <!doctype html>
 <html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Clientes · Fiado</title>
-<link rel="stylesheet" href="css/clientes.css">
-</head>
-<body>
-<nav><b>Fiado</b><a href="clientes.html" aria-current="page">Clientes</a><a href="estado_cuenta.html">Estado de cuenta</a><a href="venta_caja.html">Caja</a>
-  <label class="usr">Usuario<select id="usr"><option value="1">Rafael (dueño)</option><option value="2">Kelvin (cajero)</option></select></label></nav>
-<main>
-<p id="aviso" role="status"></p>
-<section>
-  <h2 id="ftitulo">Registrar cliente</h2>
-  <form id="f">
-    <label>Nombre<input id="nombre" required minlength="2" maxlength="100"></label>
-    <label>Teléfono<input id="tel" type="tel" maxlength="20"></label>
-    <label>Límite de crédito (RD$)<input id="lim" type="number" min="0" step="0.01" placeholder="Límite inicial del sistema"></label>
-    <div class="bar"><button id="guardar">Registrar cliente</button><button type="button" id="cancelar" class="sec" hidden>Cancelar</button></div>
-  </form>
-</section>
-<section>
-  <div class="top"><h2>Clientes</h2><input id="q" type="search" placeholder="Buscar por nombre" aria-label="Buscar por nombre"></div>
-  <div class="tabla"><table>
-    <thead><tr><th>Nombre</th><th>Teléfono</th><th class="n">Saldo</th><th class="n">Límite</th><th></th></tr></thead>
-    <tbody id="lista"></tbody>
-  </table></div>
-</section>
-</main>
-<script>
-const API='http://localhost:5001/api';
-const $=s=>document.querySelector(s);
-const rd=n=>new Intl.NumberFormat('es-DO',{style:'currency',currency:'DOP'}).format(n??0);
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function aviso(t,err){const a=$('#aviso');a.textContent=t;a.className=err?'err':''}
-async function api(p,o={}){
-  const r=await fetch(API+p,{...o,headers:{'Content-Type':'application/json'},body:o.body&&JSON.stringify(o.body)});
-  if(r.ok)return r.status===204?null:r.json();
-  const j=await r.json().catch(()=>({}));
-  const e=new Error(j.mensaje||(j.errors&&Object.values(j.errors).flat()[0])||j.title||'Error '+r.status);
-  e.codigo=j.codigo;throw e;
-}
-// Hasta que exista el login real, el usuario se elige aquí (ids de db/seed.sql: 1 = dueño, 2 = cajero).
-const usr=$('#usr');usr.value=localStorage.getItem('fiado_usuario')||'2';
-usr.onchange=()=>localStorage.setItem('fiado_usuario',usr.value);
-const idUsuario=()=>Number(usr.value);
-let clientes=[],editId=null;
-async function cargar(){try{clientes=await api('/clientes');pintar()}catch(e){aviso('No se pudo cargar la lista: '+e.message,true)}}
-function pintar(){
-  const q=$('#q').value.toLowerCase();
-  const f=clientes.filter(c=>(c.nombre||'').toLowerCase().includes(q));
-  $('#lista').innerHTML=f.length?f.map(c=>`<tr><td>${esc(c.nombre)}</td><td>${esc(c.telefono)}</td>
-    <td class="n ${c.saldo>0?'debe':''}">${rd(c.saldo)}</td><td class="n">${rd(c.limiteCredito)}</td>
-    <td class="acc"><button class="sec" data-e="${c.idCliente}">Editar</button><a href="estado_cuenta.html?id=${c.idCliente}">Estado de cuenta</a></td></tr>`).join('')
-    :'<tr><td colspan="5" class="vacio">No hay clientes que mostrar. Registra uno arriba.</td></tr>';
-}
-function reset(){editId=null;$('#f').reset();$('#ftitulo').textContent='Registrar cliente';$('#guardar').textContent='Registrar cliente';$('#cancelar').hidden=true}
-$('#lista').onclick=e=>{
-  const id=e.target.dataset.e;if(!id)return;
-  const c=clientes.find(x=>x.idCliente==id);editId=c.idCliente;
-  $('#nombre').value=c.nombre;$('#tel').value=c.telefono||'';$('#lim').value=c.limiteCredito;
-  $('#ftitulo').textContent='Editar cliente';$('#guardar').textContent='Guardar cambios';$('#cancelar').hidden=false;
-  $('#nombre').focus();scrollTo({top:0});
-};
-$('#cancelar').onclick=reset;
-$('#q').oninput=pintar;
-$('#f').onsubmit=async e=>{
-  e.preventDefault();
-  const nombre=$('#nombre').value.trim(),telefono=$('#tel').value.trim()||null;
-  const lim=$('#lim').value===''?null:Number($('#lim').value);
-  try{
-    let c;
-    if(editId==null){
-      c=await api('/clientes',{method:'POST',body:{idUsuario:idUsuario(),nombre,telefono}});
-    }else{
-      // El PUT reemplaza todos los datos: se reenvían cédula, dirección y estado que no están en el formulario.
-      const prev=clientes.find(x=>x.idCliente==editId);
-      c=await api('/clientes/'+editId,{method:'PUT',body:{idUsuario:idUsuario(),nombre,telefono,cedula:prev.cedula,direccion:prev.direccion,activo:prev.activo}});
-    }
-    let msg=editId==null?'Cliente registrado.':'Cambios guardados.';
-    if(lim!==null&&lim!==c.limiteCredito){
-      try{await api(`/clientes/${c.idCliente}/limite`,{method:'PUT',body:{idUsuario:idUsuario(),nuevoLimite:lim}})}
-      catch(err){reset();cargar();return aviso(msg+' El límite no cambió: '+err.message,true)}
-    }
-    reset();cargar();aviso(msg);
-  }catch(err){aviso(err.message,true)}
-};
-cargar();
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Clientes y fiado del colmado." />
+    <title>Clientes · Colmado Fiado</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/clientes.css" />
+  </head>
+  <body>
+    <!-- Responsable: Ian Lara (front end). Alta y edición de clientes de fiado. -->
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navegación principal">
+        <a class="brand" href="inventario.html">
+          <span class="brand-mark"
+            ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M3 10h18M5 10v10h14V10M4 4h16l1 6H3l1-6Z" />
+              <path d="M9 14h6" /></svg
+          ></span>
+          <span
+            ><span class="brand-name">Colmado Fiado</span
+            ><span class="brand-caption">Control del negocio</span></span
+          >
+        </a>
+        <p class="nav-label">Operaciones</p>
+        <ul class="nav-list">
+          <li>
+            <a class="nav-link" href="venta_caja.html"
+              ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2Z" />
+                <path d="M9 7h6M9 11h6" /></svg
+              >Caja y ventas</a
+            >
+          </li>
+          <li>
+            <a class="nav-link" href="inventario.html"
+              ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="m21 8-9 5-9-5 9-5 9 5Z" />
+                <path d="m3 8 9 5 9-5v8l-9 5-9-5V8Z" /></svg
+              >Inventario</a
+            >
+          </li>
+          <li>
+            <a class="nav-link active" aria-current="page" href="clientes.html"
+              ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path
+                  d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
+                /></svg
+              >Clientes y fiado</a
+            >
+          </li>
+          <li>
+            <a class="nav-link" href="estado_cuenta.html"
+              ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M3 3v18h18M7 16l4-4 3 3 5-7" /></svg
+              >Estados de cuenta</a
+            >
+          </li>
+        </ul>
+        <p class="nav-label">Administración</p>
+        <ul class="nav-list">
+          <li>
+            <a class="nav-link" href="cierre_diario.html"
+              ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18M8 15h2M14 15h2" /></svg
+              >Cierre diario</a
+            >
+          </li>
+          <li>
+            <a class="nav-link" href="usuarios.html"
+              ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M12 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+                <path
+                  d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21h-4v-.08a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3v-4h.08a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3h4v.08a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21v4h-.08a1.7 1.7 0 0 0-1.55 1Z"
+                /></svg
+              >Usuarios</a
+            >
+          </li>
+        </ul>
+        <div class="sidebar-bottom">
+          <div class="user-card">
+            <span class="avatar" data-session-initials>PE</span
+            ><span class="user-meta"
+              ><span class="user-name" data-session-name>Vista de prueba</span
+              ><span class="user-role" data-session-role>Demostración</span></span
+            ><a
+              class="icon-button ghost"
+              href="login.html"
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+              data-logout
+            >
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path
+                  d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"
+                />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </aside>
+      <div class="sidebar-overlay" aria-hidden="true"></div>
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-start">
+            <button
+              class="icon-button mobile-menu"
+              type="button"
+              aria-label="Abrir menú"
+              data-menu-toggle
+            >
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div>
+              <p class="eyebrow">Operaciones</p>
+              <p class="topbar-title">Clientes y fiado</p>
+            </div>
+          </div>
+          <div class="topbar-end">
+            <span class="today" data-today></span
+            ><span class="demo-badge" id="dataMode">Datos reales</span>
+          </div>
+        </header>
+        <div class="content">
+          <section class="page-heading">
+            <div>
+              <h1 id="ftitulo">Registrar cliente</h1>
+              <p>Da de alta clientes de fiado y ajusta su límite de crédito.</p>
+            </div>
+          </section>
+          <p id="aviso" role="status" class="form-error" style="min-height: 1.4em"></p>
+          <section class="card">
+            <div class="card-body">
+              <form id="f">
+                <div class="form-grid">
+                  <div class="field">
+                    <label class="required" for="nombre">Nombre</label
+                    ><input id="nombre" required minlength="2" maxlength="100" />
+                  </div>
+                  <div class="field">
+                    <label for="tel">Teléfono</label
+                    ><input id="tel" type="tel" maxlength="20" />
+                  </div>
+                  <div class="field">
+                    <label for="lim">Límite de crédito (RD$)</label
+                    ><input
+                      id="lim"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="Límite inicial del sistema"
+                    />
+                  </div>
+                </div>
+                <div class="button-row" style="margin-top: 16px">
+                  <button class="btn" id="guardar" type="submit">Registrar cliente</button
+                  ><button class="btn secondary" type="button" id="cancelar" hidden>
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
+          <section class="card">
+            <div class="toolbar">
+              <h2 style="margin: 0; flex: 0 0 auto">Clientes</h2>
+              <div class="search-box">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" />
+                </svg>
+                <input id="q" type="search" placeholder="Buscar por nombre" aria-label="Buscar por nombre" />
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>Teléfono</th>
+                    <th class="n">Saldo</th>
+                    <th class="n">Límite</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="lista"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div class="toast-region" aria-live="polite"></div>
+    <script src="js/app.js"></script>
+    <script>
+      const { API, api: llamar, session } = ColmadoUI;
+      const $ = (s) => document.querySelector(s);
+      const rd = (n) => new Intl.NumberFormat("es-DO", { style: "currency", currency: "DOP" }).format(n ?? 0);
+      const esc = (s) =>
+        String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      function aviso(t, err) {
+        const a = $("#aviso");
+        a.textContent = t;
+        a.className = "form-error" + (err ? " err" : "");
+        a.style.color = err ? "" : "var(--brand)";
+      }
+      async function api(p, o = {}) {
+        try {
+          return await llamar(API.fiado + p, o);
+        } catch (e) {
+          throw e;
+        }
+      }
+      const yo = session();
+      const idUsuario = () => yo.id_usuario;
+
+      let clientes = [],
+        editId = null;
+      async function cargar() {
+        try {
+          clientes = await api("/clientes");
+          pintar();
+        } catch (e) {
+          aviso("No se pudo cargar la lista: " + e.message, true);
+        }
+      }
+      function pintar() {
+        const q = $("#q").value.toLowerCase();
+        const f = clientes.filter((c) => (c.nombre || "").toLowerCase().includes(q));
+        $("#lista").innerHTML = f.length
+          ? f
+              .map(
+                (c) => `<tr><td>${esc(c.nombre)}</td><td>${esc(c.telefono)}</td>
+    <td class="n ${c.saldo > 0 ? "debe" : ""}">${rd(c.saldo)}</td><td class="n">${rd(c.limiteCredito)}</td>
+    <td class="acc"><button class="btn secondary small" type="button" data-e="${c.idCliente}">Editar</button><a class="btn secondary small" href="estado_cuenta.html?id=${c.idCliente}">Estado de cuenta</a></td></tr>`,
+              )
+              .join("")
+          : '<tr><td colspan="5" class="vacio">No hay clientes que mostrar. Registra uno arriba.</td></tr>';
+      }
+      function reset() {
+        editId = null;
+        $("#f").reset();
+        $("#ftitulo").textContent = "Registrar cliente";
+        $("#guardar").textContent = "Registrar cliente";
+        $("#cancelar").hidden = true;
+      }
+      $("#lista").onclick = (e) => {
+        const id = e.target.closest("[data-e]")?.dataset.e;
+        if (!id) return;
+        const c = clientes.find((x) => x.idCliente == id);
+        editId = c.idCliente;
+        $("#nombre").value = c.nombre;
+        $("#tel").value = c.telefono || "";
+        $("#lim").value = c.limiteCredito;
+        $("#ftitulo").textContent = "Editar cliente";
+        $("#guardar").textContent = "Guardar cambios";
+        $("#cancelar").hidden = false;
+        $("#nombre").focus();
+        scrollTo({ top: 0 });
+      };
+      $("#cancelar").onclick = reset;
+      $("#q").oninput = pintar;
+      $("#f").onsubmit = async (e) => {
+        e.preventDefault();
+        const nombre = $("#nombre").value.trim(),
+          telefono = $("#tel").value.trim() || null;
+        const lim = $("#lim").value === "" ? null : Number($("#lim").value);
+        const boton = $("#guardar");
+        boton.disabled = true;
+        try {
+          let c;
+          if (editId == null) {
+            c = await api("/clientes", { method: "POST", body: { idUsuario: idUsuario(), nombre, telefono } });
+          } else {
+            // El PUT reemplaza todos los datos: se reenvían cédula, dirección y estado que no están en el formulario.
+            const prev = clientes.find((x) => x.idCliente == editId);
+            c = await api("/clientes/" + editId, {
+              method: "PUT",
+              body: {
+                idUsuario: idUsuario(),
+                nombre,
+                telefono,
+                cedula: prev.cedula,
+                direccion: prev.direccion,
+                activo: prev.activo,
+              },
+            });
+          }
+          let msg = editId == null ? "Cliente registrado." : "Cambios guardados.";
+          if (lim !== null && lim !== c.limiteCredito) {
+            try {
+              await api(`/clientes/${c.idCliente}/limite`, {
+                method: "PUT",
+                body: { idUsuario: idUsuario(), nuevoLimite: lim },
+              });
+            } catch (err) {
+              reset();
+              await cargar();
+              boton.disabled = false;
+              return aviso(msg + " El límite no cambió: " + err.message, true);
+            }
+          }
+          reset();
+          await cargar();
+          aviso(msg);
+        } catch (err) {
+          aviso(err.message, true);
+        }
+        boton.disabled = false;
+      };
+      cargar();
+    </script>
+  </body>
 </html>
