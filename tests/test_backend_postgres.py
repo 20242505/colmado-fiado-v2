@@ -15,6 +15,14 @@ from backend.modelos import Venta
 from backend.servicios.servicio_cierre import hoy_rd
 
 
+def test_login_muestra_solo_el_acceso_para_el_colmado():
+    with TestClient(app) as usuario:
+        login = usuario.get("/login.html")
+    assert login.status_code == 200
+    assert "asignados para este colmado" in login.text
+    assert "Usuarios de prueba" not in login.text
+
+
 def test_flujo_del_colmado_con_postgres(monkeypatch):
     url = os.getenv("COLMADO_TEST_DATABASE_URL")
     if not url:

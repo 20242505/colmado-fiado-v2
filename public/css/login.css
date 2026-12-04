@@ -235,18 +235,6 @@
   width: 18px;
   margin-top: 1px;
 }
-.demo-access {
-  display: grid;
-  gap: 10px;
-  margin-top: 26px;
-  padding-top: 22px;
-  border-top: 1px solid var(--line);
-  text-align: center;
-}
-.demo-access > span {
-  color: var(--muted);
-  font-size: 12px;
-}
 .support {
   margin: 23px 0 0;
   color: #8a948d;
