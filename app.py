@@ -13,7 +13,7 @@ from starlette.exceptions import HTTPException
 
 from backend.auth import caja_actual, dueno_actual, usuario_actual, verificar_origen
 from backend.datos import get_db
-from backend.rutas import cierres, fiado, finanzas, negocio, productos, proveedores, usuarios, ventas
+from backend.rutas import cierres, fiado, finanzas, negocio, productos, proveedores, reportes, usuarios, ventas
 from backend.servicios.excepciones import ErrorNegocio
 
 app = FastAPI(title="Administrador de Colmado", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
@@ -96,6 +96,7 @@ api.include_router(proveedores.router, dependencies=[Depends(dueno_actual)])
 api.include_router(ventas.router, dependencies=[Depends(caja_actual)])
 api.include_router(negocio.router, dependencies=[Depends(dueno_actual)])
 api.include_router(finanzas.router)
+api.include_router(reportes.router)
 app.include_router(api)
 
 

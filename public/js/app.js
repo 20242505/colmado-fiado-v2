@@ -133,6 +133,7 @@
     ]],
     ["Administración", [
       ["finanzas.html", "Finanzas", "◇", ["dueno"]],
+      ["reportes.html", "Reportes", "▦", ["dueno"]],
       ["cierre_diario.html", "Cierre de caja", "✓", ["dueno"]],
       ["usuarios.html", "Equipo y accesos", "○", ["dueno"]],
     ]],
