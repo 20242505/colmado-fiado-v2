@@ -56,13 +56,24 @@
                 <div class="card-header"><h2 class="card-title">Registrar venta</h2></div>
                 <div class="card-body">
                   <form id="formVenta" class="section-form">
-                    <div class="field"><label for="tipoVenta">Forma de venta</label><select id="tipoVenta"><option value="contado">Contado</option><option value="credito">Crédito</option></select></div>
+                    <div class="field"><label for="modalidadVenta">Modalidad</label><select id="modalidadVenta"><option value="local">Venta en local</option><option value="delivery">Pedido con delivery (demo)</option></select></div>
+                    <div id="formaVenta" class="field"><label for="tipoVenta">Forma de venta</label><select id="tipoVenta"><option value="contado">Contado</option><option value="credito">Crédito</option></select></div>
                     <div id="clienteCredito" class="field" hidden>
                       <label for="clienteVenta">Cliente</label><select id="clienteVenta"></select>
-                      <small id="creditoDisponible"></small>
+                      <small id="creditoDisponible"></small><button type="button" class="btn secondary" id="crearClienteDelivery" hidden>Nuevo cliente</button>
+                    </div>
+                    <div id="datosDelivery" hidden>
+                      <p class="business-hint">Pedido operativo de demostración: no registra una venta ni reserva stock.</p>
+                      <div class="field"><label for="buscarClienteDelivery">Buscar cliente</label><input id="buscarClienteDelivery" type="search" /></div>
+                      <div class="field"><label for="telefonoDelivery">Teléfono</label><input id="telefonoDelivery" type="tel" maxlength="20" minlength="7"/></div>
+                      <div class="field"><label for="direccionDelivery">Dirección</label><input id="direccionDelivery" maxlength="200" minlength="5"/></div>
+                      <div class="field"><label for="zonaDelivery">Zona</label><select id="zonaDelivery"></select><a href="delivery.html">Configurar zonas y repartidores</a></div>
+                      <div class="field"><label for="referenciaDelivery">Referencia</label><input id="referenciaDelivery" maxlength="200"/></div>
+                      <div class="field"><label for="pagoDelivery">Pago previsto</label><select id="pagoDelivery"><option value="contra_entrega">Efectivo contra entrega</option><option value="fiado">Fiado</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option></select></div>
+                      <div class="field"><label for="tarifaDelivery">Tarifa estimada RD$</label><input id="tarifaDelivery" type="number" min="0" step=".01" readonly/></div>
                     </div>
                     <div class="field"><label for="notaVenta">Nota opcional</label><input id="notaVenta" maxlength="250" /></div>
-                    <p class="checkout-total"><span>Total</span><strong id="totalVenta">RD$ 0.00</strong></p>
+                    <p id="subtotalDelivery" class="business-hint" hidden></p><p class="checkout-total"><span>Total</span><strong id="totalVenta">RD$ 0.00</strong></p>
                     <button class="btn" type="submit" id="confirmarVenta" disabled>Registrar venta</button>
                   </form>
                 </div>
