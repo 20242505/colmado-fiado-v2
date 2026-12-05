@@ -1,59 +1,63 @@
 # Mi Colmado
 
-Proyecto final de **Análisis y Diseño de Sistemas** — Tecnólogo en Desarrollo de Software, ITLA (República Dominicana).
+**Punto de venta y gestión de negocios para colmados y pequeños comercios de República Dominicana.**
 
-Administrador de negocio para ventas de contado y a crédito, inventario, proveedores, abonos y cierre de caja.
+Mi Colmado reúne ventas, inventario, cuentas por cobrar, compras y caja. El propietario puede consultar qué vendió, qué debe reponer, cuánto le deben sus clientes y qué pagos tiene pendientes con sus proveedores.
 
-## Problemas que resuelve
+[Probar Mi Colmado V3](https://colmado-fiado-v2-git-feature-erp-financiero-v3-20242505.vercel.app/) · [Abrir el sitio principal](https://colmado-fiado-v2.vercel.app/) · [Ver el código de la V3](https://github.com/20242505/colmado-fiado-v2/tree/feature/erp-financiero-v3)
 
-| # | Problema real del colmadero | Cómo lo resuelve el sistema |
-|---|---|---|
-| 1 | **El fiado vive en una libreta:** se pierden apuntes y nadie sabe cuánto hay en la calle. | Saldo, historial y límite de crédito por cliente, con aviso de atrasos y total fiado en la calle. |
-| 2 | **Se agota lo que más se vende:** el colmadero se entera cuando el cliente lo pide. | Alerta de reposición (existencia ≤ mínima) y sugerencia de qué pedir. |
-| 3 | **No saben cuánto ganan:** el dinero del negocio se mezcla con el de la casa. | Cierre diario con ventas, gastos (separando negocio y casa), fiado y ganancia. |
-| 4 | **Dependen de estar siempre presentes.** | Un empleado atiende con permisos limitados (fía dentro del límite) y el dueño revisa el cierre sin estar. |
-| 5 | **Pedidos y deudas con proveedores de memoria.** | Registro de compras, pagos y recordatorios por fecha de vencimiento. |
+## Funciones
 
-**Actores:** Dueño (principal), Empleado/cajero. **Interesados:** Cliente con fiado, Proveedor, Familia del dueño.
+| Área | Qué puedes hacer |
+| --- | --- |
+| **Punto de venta** | Registrar ventas de contado o a crédito, buscar por nombre o código y consultar el historial. La V3 agrega escaneo y venta por peso, con tara y opción de digitar el peso. |
+| **Clientes y cuentas por cobrar** | Consultar saldos y estados de cuenta, registrar abonos, controlar el límite de crédito y dar seguimiento a cuentas atrasadas. |
+| **Inventario** | Organizar productos, categorías, precios y alertas de reposición. La V3 agrega cantidades fraccionarias, kardex, etiquetas e importación CSV/XLSX. |
+| **Compras y proveedores** | Registrar compras y vencimientos, actualizar existencias y aplicar pagos a las compras pendientes. |
+| **Caja y finanzas** | Registrar gastos y cerrar la caja con efectivo esperado, efectivo contado y diferencia. En la V3 el propietario puede llevar un diario manual con apertura, transferencias, pagos de principal y reversiones. |
 
-**Fuera de alcance por ahora:** facturación con NCF/DGII, pagos electrónicos, varias sucursales, apps móviles.
+## Perfiles de acceso
 
-## Equipo
+- **Propietario.** Administra el negocio, el equipo, las compras y los cierres. En la V3 también gestiona el diario financiero.
+- **Caja.** Registra ventas, clientes y abonos, y consulta su propio historial de ventas.
+- **Inventario.** Gestiona catálogo, existencias y reposición. En la V3 puede importar productos, administrar códigos y generar etiquetas.
 
-| Integrante | Aporte |
-|---|---|
-| Eddian Hernández | Diseño de datos, clientes y reglas de fiado |
-| Miguel Ángel | Inventario, ventas de contado, proveedores y compras |
-| Ian Lara | Pantallas de clientes y caja, diagramas |
-| Pedro Eusebio | Pantallas de inventario, cierre y usuarios, gestión de sesiones y cierre diario |
+## Versiones y despliegue
+
+| Entorno | Rama | Estado |
+| --- | --- | --- |
+| Sitio principal | `main` | Versión publicada |
+| Vista previa V3 | `feature/erp-financiero-v3` | Despliegue automático desde GitHub. Usa una base de pruebas de Supabase y acceso por la cuenta escolar de Vercel. |
+
+Se verificaron en la vista previa el inicio de sesión, una venta por peso, el descuento de inventario y el acceso a Finanzas. La integración automática de las operaciones con el diario, los pagos mixtos y la facturación fiscal siguen en desarrollo. Consulta el [estado de la V3](https://github.com/20242505/colmado-fiado-v2/blob/feature/erp-financiero-v3/docs/erp-v3/STATUS.md).
 
 ## Arquitectura
 
-FastAPI sirve la interfaz en HTML, CSS y JavaScript desde `public/` y concentra la API en `/api`. Supabase aloja PostgreSQL con el esquema privado `colmado`. Las mutaciones usan la identidad de la sesión y las operaciones que cambian deuda, stock o pagos se ejecutan en transacciones.
+Vercel aloja las pantallas en HTML, CSS y JavaScript y la API en FastAPI. PostgreSQL en Supabase guarda la información en el esquema privado `colmado`. Los permisos se verifican en la API y las operaciones que mueven existencias o dinero se registran en transacciones. La aplicación usa pesos dominicanos y la zona horaria de Santo Domingo.
 
-El propietario tiene el panel, las compras, el cierre y el control de accesos. Caja registra ventas de contado y a crédito, gestiona clientes y abonos, y consulta sus propias ventas. Inventario mantiene productos, categorías y existencias. Las ventas conservan el costo de la mercancía al momento de vender. Después del cierre, la jornada no admite ventas, abonos ni gastos nuevos.
+- [Arquitectura y tablas](docs/modelo_datos.md)
+- [Flujos y perfiles](docs/diagrama_casos_de_uso.md)
+- [Crédito y cuentas por cobrar](docs/api_fiado.md)
+- [Instalación y publicación](docs/guia_equipo.md)
 
-## Arranque local
+## Ejecutar en local
 
-Requiere Python 3.12 y una base PostgreSQL 17 con la [migración](supabase/migrations) aplicada. Puedes usar un proyecto de Supabase o el [entorno local de Supabase](https://supabase.com/docs/guides/local-development).
+Requiere Python 3.12 y PostgreSQL 17. Usa una base independiente y aplica las [migraciones de la rama elegida](supabase/migrations) en orden.
 
 1. Instala las dependencias con `python -m pip install -r requirements.txt`.
-2. Copia `.env.example` a `.env` y asigna `COLMADO_DATABASE_URL` a la conexión de la aplicación. La [guía del equipo](docs/guia_equipo.md) explica cómo crear un usuario de base de datos con permisos limitados.
-3. En una base nueva, crea el primer dueño con `python -m backend.crear_dueno <usuario> "<nombre>"`. La contraseña se pide en la terminal. Los demás usuarios se crean desde la aplicación.
-4. Ejecuta `python -m uvicorn app:app --reload` y abre [la aplicación](http://127.0.0.1:8000). La [API interactiva](http://127.0.0.1:8000/api/docs) y la [comprobación de conexión](http://127.0.0.1:8000/api/salud) están en el mismo servidor.
+2. Copia `.env.example` a `.env` y configura `COLMADO_DATABASE_URL` con un usuario de base de datos de permisos limitados.
+3. Crea la primera cuenta de propietario con `python -m backend.crear_dueno <usuario> "<nombre>"`. La contraseña se solicita en la terminal.
+4. Ejecuta `python -m uvicorn app:app --reload` y abre [la aplicación local](http://127.0.0.1:8000) o la [documentación de la API](http://127.0.0.1:8000/api/docs).
 
-## Publicación
+Para ejecutar las pruebas, instala `pytest` y `httpx2`, configura `COLMADO_TEST_DATABASE_URL` con una base desechable migrada y ejecuta `python -m pytest -q`. La V3 usa una segunda base de pruebas para el catálogo y el diario financiero. Consulta la [evidencia de pruebas de la V3](https://github.com/20242505/colmado-fiado-v2/blob/feature/erp-financiero-v3/docs/erp-v3/TESTS.md).
 
-`vercel.json` configura Vercel para ejecutar FastAPI y servir la interfaz. La guía incluye los pasos de Supabase y Vercel. El arranque local usa el mismo código y funciona sin Vercel.
+## Proyecto académico
 
-## Pruebas
+Proyecto de **Análisis y Diseño de Sistemas** del Tecnólogo en Desarrollo de Software del ITLA.
 
-Instala `pytest` y `httpx2`, configura `COLMADO_TEST_DATABASE_URL` con una base desechable y vacía que tenga aplicada la migración, y ejecuta `python -m pytest -q`. La prueba crea sus propios usuarios y registros.
-
-## Documentación
-
-- [Modelo de datos](docs/modelo_datos.md)
-- [Clientes y fiado](docs/api_fiado.md)
-- [Inventario, ventas y proveedores](docs/casos_de_uso_inventario_ventas_proveedores.md)
-- [Cierre diario y usuarios](docs/casos_de_uso_cierre_y_usuarios.md)
-- [Guía para la defensa](docs/guia_defensa.md)
+| Integrante | Aporte |
+| --- | --- |
+| Eddian Hernández | Diseño de datos, clientes y reglas de crédito |
+| Miguel Ángel | Inventario, ventas de contado, proveedores y compras |
+| Ian Lara | Pantallas de clientes y caja, diagramas |
+| Pedro Eusebio | Pantallas de inventario, cierre y usuarios, gestión de sesiones y cierre diario |

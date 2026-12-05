@@ -1,39 +1,30 @@
-# Diagrama de casos de uso — Módulo de fiado
+# Flujos de Mi Colmado
 
-Actor: **Encargado de caja**, quien atiende el mostrador y lleva las cuentas de los clientes.
+Mi Colmado organiza la operación de un pequeño comercio en torno a tres perfiles. La API controla qué puede consultar o modificar cada perfil.
 
-```mermaid
+~~~mermaid
 flowchart LR
-  E([Encargado de caja])
-  subgraph S[Sistema de fiado]
-    direction TB
-    U1([Consultar lista de clientes])
-    U2([Registrar cliente nuevo])
-    U3([Editar datos del cliente])
-    U4([Definir límite de crédito])
-    U5([Consultar estado de cuenta])
-    U6([Fiar una venta])
-    U7([Registrar un abono])
-    V1([Verificar límite de crédito])
-    V2([Identificar cliente en atraso])
-  end
-  E --- U1 & U2 & U3 & U4 & U5 & U6 & U7
-  U6 -. include .-> V1
-  U5 -. include .-> V2
-```
+    caja["Caja"] --> venta["Ventas de contado y a crédito"]
+    caja --> clientes["Clientes, saldos y abonos"]
+    inventario["Inventario"] --> catalogo["Catálogo, existencias y reposición"]
+    propietario["Propietario"] --> gestion["Resumen del negocio y equipo"]
+    propietario --> compras["Compras y pagos a proveedores"]
+    propietario --> cierre["Gastos y cierre de caja"]
+    propietario --> finanzas["Diario financiero de la V3"]
+    venta --> catalogo
+    venta --> cierre
+    compras --> catalogo
+~~~
 
-| Caso de uso | Pantalla | Endpoint |
-|---|---|---|
-| Consultar lista de clientes | `clientes.html` | `GET /api/clientes` |
-| Registrar cliente nuevo | `clientes.html` | `POST /api/clientes` |
-| Editar datos del cliente | `clientes.html` | `PUT /api/clientes/{id}` |
-| Definir límite de crédito | `clientes.html` | `PUT /api/clientes/{id}/limite` |
-| Consultar estado de cuenta | `estado_cuenta.html` | `GET /api/clientes/{id}/estado-cuenta` |
-| Fiar una venta | `venta_caja.html` | `POST /api/fiado/ventas` |
-| Registrar un abono | `venta_caja.html` | `POST /api/fiado/abonos` |
+El propietario también puede realizar las operaciones de Caja e Inventario. El diario financiero de la V3 se alimenta de movimientos manuales.
 
-## Descripción breve
+| Flujo | Pantalla | Operaciones principales |
+| --- | --- | --- |
+| Caja | `venta_caja.html` | `POST /api/ventas/contado`, `POST /api/ventas/credito` y `POST /api/abonos` |
+| Clientes | `clientes.html` y `estado_cuenta.html` | `GET /api/clientes` y `GET /api/clientes/{id}/estado-cuenta` |
+| Inventario | `inventario.html` | Catálogo, categorías, reposición y ajustes |
+| Compras | `proveedores.html` | Recepción de mercancía y pagos a proveedores |
+| Administración | `panel.html`, `cierre_diario.html` y `usuarios.html` | Resumen del negocio, caja y gestión de accesos |
+| Finanzas V3 | `finanzas.html` | Cuentas, apertura, movimientos y reversiones |
 
-- **Fiar una venta:** el encargado elige al cliente, indica el monto y una descripción opcional. La venta se suma al saldo pendiente si el cliente tiene crédito disponible.
-- **Registrar un abono:** el encargado elige al cliente e indica el monto pagado. El abono se resta del saldo pendiente.
-- **Consultar estado de cuenta:** muestra saldo, crédito disponible, movimientos y si el cliente está en atraso.
+Consulta las [versiones desplegadas](../README.md#versiones-y-despliegue) y el [modelo de datos](modelo_datos.md).
