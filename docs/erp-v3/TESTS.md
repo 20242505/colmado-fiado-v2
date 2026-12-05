@@ -52,5 +52,17 @@
   repitió el flujo de caja con tara y se registró una compra de 8 onzas por
   RD$90.00 desde la pantalla de proveedores.
 - La medición de la venta conserva neto, bruto, tara, fuente y unidad.
-- El alcance de pruebas fue sintético y local. Quedan la conciliación con
-  saldos autorizados, el entorno escolar y el hardware físico.
+- Los datos de prueba son sintéticos. Quedan la conciliación con saldos
+  autorizados y la validación del hardware físico.
+
+## Vista previa escolar
+
+- GitHub generó un despliegue Vercel Preview `READY` para la revisión
+  `f992d03`. PostgreSQL en Supabase, base exclusiva `colmado-v3-pruebas`,
+  respondió correctamente con las 28 tablas tras las migraciones.
+- `/api/salud`, autenticación del administrador de pruebas, inventario y
+  finanzas respondieron correctamente. La venta sintética de 1.25 lb
+  descontó esa cantidad y totalizó RD$225.00. Repetir la solicitud con la
+  misma clave devolvió el mismo identificador y dejó 8.75 lb.
+- El dominio principal respondió correctamente tras el despliegue Preview.
+  La revisión de `main` siguió en `af5d0c7`.

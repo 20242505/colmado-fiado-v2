@@ -108,10 +108,15 @@ PostgreSQL exige partida doble y cierra cada asiento al finalizar su transacció
 
 ## Estado de publicación
 
-Versión V3 implementada y probada localmente en el alcance detallado arriba.
-Preview pendiente de acceso a la cuenta escolar y a una base de pruebas
-independiente. Las conexiones actuales no listan el proyecto escolar.
-Producción requiere respaldo reciente restaurado y aprobación explícita.
+V3 desplegada en [Vista previa de la rama V3](https://colmado-fiado-v2-git-feature-erp-financiero-v3-20242505.vercel.app)
+del proyecto escolar. Usa autenticación de Vercel y la base de Supabase de
+pruebas con 28 tablas. GitHub disparó el despliegue de la revisión
+`f992d03`. Verificados el inicio de sesión, una venta sintética con tara
+por RD$225.00, existencias, reintento sin duplicado y acceso a Finanzas.
+
+El dominio principal sigue en la rama `main`. La promoción requiere
+un respaldo reciente restaurado, verificación de la migración sobre una
+copia y aprobación para aplicar cambios a la base de producción.
 
 Prioridad de continuación · terminar el corte contable y la conciliación;
 después integrar pagos mixtos, devoluciones, ventas y compras con el diario.
