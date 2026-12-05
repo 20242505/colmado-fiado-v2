@@ -4,25 +4,12 @@
 !.env.example
 .vercel/
 supabase/.temp/
-.pytest_cache/
-
-# --- .NET (C#) ---
-bin/
-obj/
-.vs/
-*.user
-TestResults/
 
 # --- Python ---
 __pycache__/
+.pytest_cache/
 venv/
 .venv/
-
-# --- Java (Maven) ---
-target/
-
-# --- Node (por si alguna herramienta lo crea) ---
-node_modules/
 
 # --- Editores ---
 .idea/
