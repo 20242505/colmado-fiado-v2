@@ -62,11 +62,11 @@ def registrar_compra(db: Session, proveedor_id: int, actor, items,
         producto = productos.get(linea.producto_id)
         if producto is None:
             raise NoEncontradoError(f"Producto {linea.producto_id} no encontrado.")
+        if (producto.modalidad == "unidad" or linea.presentacion_id) and linea.cantidad != linea.cantidad.to_integral_value():
+            raise ReglaNegocioError("La cantidad de unidades o paquetes debe ser entera.")
         unidad = linea.unidad or producto.unidad_base
         if linea.presentacion_id:
             paquete = presentacion(db, producto, linea.presentacion_id)
-            if linea.cantidad != linea.cantidad.to_integral_value():
-                raise ReglaNegocioError("La cantidad de paquetes debe ser entera.")
             base = precision.cantidad(linea.cantidad * paquete.cantidad_base)
             unidad = paquete.nombre
         else:
