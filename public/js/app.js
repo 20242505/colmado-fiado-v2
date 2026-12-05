@@ -132,6 +132,7 @@
       ["proveedores.html", "Compras y proveedores", "◇", ["dueno"]],
     ]],
     ["Administración", [
+      ["finanzas.html", "Finanzas", "◇", ["dueno"]],
       ["cierre_diario.html", "Cierre de caja", "✓", ["dueno"]],
       ["usuarios.html", "Equipo y accesos", "○", ["dueno"]],
     ]],

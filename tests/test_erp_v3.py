@@ -1,10 +1,10 @@
 """Pruebas locales de catálogo, pesaje y transacciones del ERP V3."""
+import hashlib
 import os
 import secrets
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from io import BytesIO
-import hashlib
 from threading import Barrier
 from xml.etree import ElementTree
 
@@ -13,13 +13,17 @@ from fastapi.testclient import TestClient
 from openpyxl import Workbook
 from PIL import Image
 from sqlalchemy import create_engine, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import app
 from backend.crear_dueno import crear_primer_dueno
 from backend.datos import get_db, motor
-from backend.modelos import DetalleVenta, HistorialEtiqueta, MedicionPeso, MovimientoInventario
+from backend.modelos import (
+    AsientoContable, DetalleAsiento, DetalleVenta, HistorialEtiqueta, MedicionPeso, MovimientoInventario, Usuario,
+)
 from backend.servicios import precision
+from backend.servicios.jornada import hoy_rd
 
 
 def test_redondeo_comercial():
@@ -208,3 +212,91 @@ def test_catalogo_importa_csv_y_xlsx(dueno_v3):
     assert posterior.json() == confirmar(masivo, reporte["huella"], clave="catalogo-v3-masivo").json() == {"importados": 2000}
     ultimo = api.get("/api/productos/buscar-codigo", params={"codigo": "XLS-1999"}).json()["producto"]
     assert ultimo["existencia_exacta"] == "1.000000"
+
+
+def test_partida_doble_apertura_transferencia_y_deuda(dueno_v3):
+    api = dueno_v3
+    dia = hoy_rd().isoformat()
+    ruta = "/api/finanzas"
+
+    def guardar(path, datos, clave, codigo=201):
+        resultado = api.post(ruta + path, json=datos, headers={"Idempotency-Key": "finanzas-" + clave})
+        assert resultado.status_code == codigo, resultado.text
+        return resultado.json()
+
+    clave_caja = secrets.token_urlsafe(20)
+    assert api.post("/api/usuarios", json={"nombre_usuario": "asistente_v3", "nombre": "Caja V3",
+                                         "clave": clave_caja, "rol": "empleado"}).status_code == 201
+    with TestClient(app) as asistente:
+        assert asistente.post("/api/auth/login", json={"nombre_usuario": "asistente_v3", "clave": clave_caja}).status_code == 200
+        assert asistente.get(ruta + "/resumen").status_code == 403
+    assert api.post(ruta + "/cuentas", json={"fecha_apertura": dia, "clase": "activo",
+                                            "codigo": "1", "nombre": "Caja"}).json()["codigo"] == "IDEMPOTENCIA_REQUERIDA"
+
+    ids = {}
+    for codigo, nombre, clase, tipo, limite in (
+        ("101", "Caja", "activo", "caja", None), ("102", "Banco", "activo", "banco", None),
+        ("201", "Tarjeta", "pasivo", "tarjeta", "1000"), ("301", "Capital inicial", "patrimonio", None, None),
+        ("601", "Comisión", "gasto", None, None),
+    ):
+        cuenta = guardar("/cuentas", {"fecha_apertura": dia, "clase": clase, "codigo": codigo,
+                                      "nombre": nombre, "tipo_financiero": tipo, "limite_credito": limite}, codigo)
+        ids[nombre] = cuenta["id"]
+
+    base = {"fecha": dia, "descripcion": "Movimiento de prueba"}
+    transferencia = base | {"tipo": "transferencia", "monto": "100",
+                            "debito_id": ids["Banco"], "credito_id": ids["Caja"]}
+    assert guardar("/movimientos", transferencia, "antes", 409)["codigo"] == "APERTURA_REQUERIDA"
+    apertura = base | {"referencia": "Evidencia sintética A1", "partidas": [
+        {"cuenta_id": ids["Caja"], "debe": "700"},
+        {"cuenta_id": ids["Tarjeta"], "haber": "200"},
+        {"cuenta_id": ids["Capital inicial"], "haber": "500"},
+    ]}
+    invalida = apertura | {"partidas": apertura["partidas"][:2] + [{"cuenta_id": ids["Capital inicial"], "haber": "499"}]}
+    assert guardar("/apertura", invalida, "invalida", 400)["codigo"] == "ASIENTO_DESCUADRADO"
+    inicial = guardar("/apertura", apertura, "apertura")
+    assert inicial == guardar("/apertura", apertura, "apertura")
+    resumen = api.get(ruta + "/resumen").json()
+    assert resumen["liquidez"] == "700.00"
+    assert resumen["obligaciones_financieras"] == "200.00"
+    assert next(c for c in resumen["cuentas"] if c["nombre"] == "Tarjeta")["credito_disponible"] == "800.00"
+
+    mover = guardar("/movimientos", transferencia, "transferencia")
+    assert mover == guardar("/movimientos", transferencia, "transferencia")
+    assert api.get(ruta + "/resumen").json()["liquidez"] == "700.00"
+    pago = base | {"tipo": "pago_deuda", "monto": "70", "debito_id": ids["Tarjeta"], "credito_id": ids["Banco"]}
+    pagado = guardar("/movimientos", pago, "pago")
+    comision = base | {"tipo": "egreso", "monto": "5", "debito_id": ids["Comisión"], "credito_id": ids["Banco"]}
+    guardar("/movimientos", comision, "comision")
+    resumen = api.get(ruta + "/resumen").json()
+    assert (resumen["liquidez"], resumen["obligaciones_financieras"]) == ("625.00", "130.00")
+    revertido = guardar(f"/movimientos/{pagado['id']}/revertir", base, "reversion")
+    assert revertido["reversion_de"] == pagado["id"]
+    assert guardar(f"/movimientos/{pagado['id']}/revertir", base, "otra-reversion", 409)["codigo"] == "YA_REVERTIDO"
+    resumen = api.get(ruta + "/resumen").json()
+    assert (resumen["liquidez"], resumen["obligaciones_financieras"]) == ("695.00", "200.00")
+    filtrar = api.get(ruta + "/movimientos", params={"cuenta_id": ids["Banco"], "limite": 2}).json()
+    assert [m["tipo"] for m in filtrar["data"]] == ["reversion", "egreso"]
+    assert filtrar["siguiente"] is not None
+    for asiento in api.get(ruta + "/movimientos").json()["data"]:
+        assert sum(Decimal(p["debe"]) - Decimal(p["haber"]) for p in asiento["partidas"]) == 0
+
+    # La base rechaza asientos desbalanceados y líneas añadidas a un asiento registrado.
+    with Session(motor()) as db:
+        responsable = db.scalar(select(Usuario).where(Usuario.nombre_usuario == "dueno_v3"))
+        directo = AsientoContable(negocio_id=responsable.negocio_id, tipo="transferencia", fecha=hoy_rd(),
+                                  usuario_id=responsable.id_usuario, descripcion="Prueba de restricción en PostgreSQL")
+        db.add(directo)
+        db.flush()
+        identificador = directo.id_asiento
+        db.add(DetalleAsiento(negocio_id=responsable.negocio_id, asiento_id=identificador,
+                              cuenta_id=ids["Caja"], debe=Decimal("1.00"), haber=Decimal("0")))
+        with pytest.raises(IntegrityError):
+            db.commit()
+        db.rollback()
+        assert db.get(AsientoContable, identificador) is None
+        db.add(DetalleAsiento(negocio_id=responsable.negocio_id, asiento_id=inicial["id"],
+                              cuenta_id=ids["Banco"], debe=Decimal("1.00"), haber=Decimal("0")))
+        with pytest.raises(IntegrityError):
+            db.commit()
+        db.rollback()

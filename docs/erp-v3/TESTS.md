@@ -37,3 +37,20 @@
 - Sobre la copia restaurada se verificaron 2,001 códigos internos distintos,
   2,001 movimientos de apertura, 48,004 unidades y RD$100.00 en ventas.
 - Sin pruebas de hardware físico ni despliegue remoto de V3.
+
+## Regresión final y diario financiero
+
+- Suite completa con todas las migraciones y el rol técnico en dos bases
+  PostgreSQL 17 locales. Resultado: 6 aprobadas, 0 fallidas, 12.01 s.
+  Se mantiene la advertencia de deprecación de OpenTelemetry.
+- Probado que el perfil de caja recibe 403 en finanzas. Probados el saldo de
+  apertura, crédito disponible separado, transferencias sin cambio de
+  liquidez, pago de principal sin nuevo gasto, comisión separada,
+  idempotencia y reversión. Una prueba SQL directa comprobó el rollback de
+  un asiento descuadrado y el rechazo de una partida tardía.
+- Edge verificó alta de cuentas, apertura, transferencia y reversión. Se
+  repitió el flujo de caja con tara y se registró una compra de 8 onzas por
+  RD$90.00 desde la pantalla de proveedores.
+- La medición de la venta conserva neto, bruto, tara, fuente y unidad.
+- El alcance de pruebas fue sintético y local. Quedan la conciliación con
+  saldos autorizados, el entorno escolar y el hardware físico.

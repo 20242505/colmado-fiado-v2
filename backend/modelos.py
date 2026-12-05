@@ -263,3 +263,39 @@ class HistorialEtiqueta(Base):
     formato = Column(String(3), nullable=False)
     copias = Column(Integer, nullable=False)
     fecha = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class CuentaContable(Base):
+    __tablename__ = "cuentas_contables"
+    id_cuenta = Column(Integer, primary_key=True)
+    negocio_id = Column(Integer, nullable=False)
+    codigo = Column(String(20), nullable=False)
+    nombre = Column(String(80), nullable=False)
+    clase = Column(String(10), nullable=False)
+    tipo_financiero = Column(String(12))
+    limite_credito = Column(Numeric(16, 2))
+    fecha_apertura = Column(Date, nullable=False)
+    activa = Column(Boolean, nullable=False, server_default="true")
+
+
+class AsientoContable(Base):
+    __tablename__ = "asientos_contables"
+    id_asiento = Column(BigInteger, primary_key=True)
+    negocio_id = Column(Integer, nullable=False)
+    tipo = Column(String(15), nullable=False)
+    fecha = Column(Date, nullable=False)
+    registrado = Column(DateTime(timezone=True), server_default=func.now())
+    descripcion = Column(String(240), nullable=False)
+    referencia = Column(String(120))
+    usuario_id = Column(Integer, nullable=False)
+    reversion_de = Column(BigInteger)
+
+
+class DetalleAsiento(Base):
+    __tablename__ = "detalle_asiento"
+    id_detalle = Column(BigInteger, primary_key=True)
+    negocio_id = Column(Integer, nullable=False)
+    asiento_id = Column(BigInteger, nullable=False)
+    cuenta_id = Column(Integer, nullable=False)
+    debe = Column(Numeric(16, 2), nullable=False)
+    haber = Column(Numeric(16, 2), nullable=False)

@@ -9,6 +9,15 @@
 - Mantener los identificadores existentes. La vista de saldos seguirá leyendo
   ventas a crédito y abonos hasta que exista una fuente compatible con pagos mixtos.
 - Aplicar el contrato del ERP por sprints y conservar la evidencia por entorno.
+- Calcular los saldos financieros a partir de las partidas. Una transferencia
+  entre cuentas líquidas modifica sus saldos individuales. El pago del
+  principal de una deuda reduce la liquidez y el pasivo, y la comisión queda
+  como gasto separado.
+- Registrar la apertura financiera usando evidencia, fecha y responsable.
+  Los movimientos del diario se conservan y cualquier reversión añade un
+  asiento inverso enlazado al original.
+- Registrar el peso bruto y la tara cuando estén disponibles. Una medición
+  electrónica reportada como peso neto conserva ese valor directamente.
 
 ## Fuentes fiscales
 

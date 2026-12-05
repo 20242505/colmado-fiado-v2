@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Finanzas · Mi Colmado</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/negocio.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" data-business-nav aria-label="Navegación principal"></aside>
+      <div class="sidebar-overlay" aria-hidden="true"></div>
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-start">
+            <button class="icon-button mobile-menu" type="button" aria-label="Abrir menú" data-menu-toggle>☰</button>
+            <p class="topbar-title">Finanzas</p>
+          </div>
+          <div class="topbar-end"><span class="today" data-today></span></div>
+        </header>
+        <div class="content business-stack">
+          <section class="page-heading">
+            <div><h1>Cuentas y movimientos</h1><p>Consulta saldos por fecha y registra movimientos manuales del negocio.</p></div>
+            <div class="field"><label for="corteFin">Saldo al</label><input id="corteFin" type="date" /></div>
+          </section>
+          <p id="estadoFin" class="business-status" role="status"></p>
+          <div class="kpi-grid business-kpis">
+            <article class="kpi-card"><span class="kpi-label">Liquidez</span><p class="kpi-value" id="liquidezFin">—</p></article>
+            <article class="kpi-card"><span class="kpi-label">Deuda financiera</span><p class="kpi-value" id="deudaFin">—</p></article>
+          </div>
+          <div class="quick-actions">
+            <button class="btn secondary" type="button" data-modal-open="modalCuenta">Crear cuenta</button>
+            <button class="btn secondary" type="button" id="abrirCorte" data-modal-open="modalApertura" disabled>Registrar apertura</button>
+            <button class="btn" type="button" id="nuevoMovimiento" data-modal-open="modalMovimiento" disabled>Registrar movimiento</button>
+          </div>
+          <p class="business-hint" id="aperturaFin"></p>
+          <section class="card business-card">
+            <div class="card-header"><h2>Cuentas</h2></div>
+            <div class="table-scroll">
+              <table class="business-table"><thead><tr>
+                <th scope="col">Cuenta</th><th scope="col">Tipo</th><th scope="col" class="amount">Saldo inicial</th>
+                <th scope="col" class="amount">Saldo al corte</th><th scope="col" class="amount">Crédito disponible</th>
+              </tr></thead><tbody id="cuentasFin"></tbody></table>
+            </div>
+          </section>
+          <section class="card business-card">
+            <div class="card-header"><h2>Diario de movimientos</h2></div>
+            <div class="card-body">
+              <div class="business-toolbar">
+                <div class="field"><label for="cuentaFiltroFin">Filtrar por cuenta</label><select id="cuentaFiltroFin"></select></div>
+                <div class="field"><label for="tipoFiltroFin">Tipo</label><select id="tipoFiltroFin"></select></div>
+              </div>
+              <p id="diarioVacio" class="business-hint" hidden>Sin movimientos para este corte.</p>
+              <div class="table-scroll">
+                <table class="business-table"><thead><tr>
+                  <th scope="col">Fecha</th><th scope="col">Movimiento</th><th scope="col">Partidas</th><th scope="col">Acción</th>
+                </tr></thead><tbody id="movimientosFin"></tbody></table>
+              </div>
+              <button class="btn secondary" type="button" id="masMovimientos" hidden>Ver más movimientos</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div class="modal" id="modalCuenta" role="dialog" aria-modal="true" aria-labelledby="tituloCuenta" aria-hidden="true">
+      <div class="modal-panel">
+        <div class="modal-header"><h2 id="tituloCuenta">Crear cuenta</h2></div>
+        <form id="formCuenta" class="modal-body section-form">
+          <div class="form-grid">
+            <div class="field"><label for="codigoFin">Código de cuenta</label><input id="codigoFin" name="codigo" maxlength="20" pattern="[A-Za-z0-9._\-]+" required /></div>
+            <div class="field"><label for="nombreFin">Nombre</label><input id="nombreFin" name="nombre" maxlength="80" required /></div>
+            <div class="field"><label for="claseFin">Clase</label><select id="claseFin" name="clase">
+              <option value="activo">Activo</option><option value="pasivo">Pasivo</option><option value="patrimonio">Patrimonio</option>
+              <option value="ingreso">Ingreso</option><option value="costo">Costo</option><option value="gasto">Gasto</option>
+            </select></div>
+            <div class="field"><label for="tipoCuentaFin">Tipo financiero</label><select id="tipoCuentaFin" name="tipo_financiero"></select></div>
+            <div class="field" id="campoLimiteFin" hidden><label for="limiteFin">Límite de crédito</label><input type="number" min=".01" step=".01" id="limiteFin" name="limite_credito" /></div>
+            <div class="field"><label for="fechaCuentaFin">Fecha de apertura de cuenta</label><input type="date" id="fechaCuentaFin" name="fecha_apertura" required /></div>
+          </div>
+          <p class="business-status" role="status" data-form-status></p>
+          <div class="quick-actions"><button class="btn secondary" type="button" data-modal-close>Cancelar</button><button class="btn" type="submit">Guardar cuenta</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="modal" id="modalApertura" role="dialog" aria-modal="true" aria-labelledby="tituloApertura" aria-hidden="true">
+      <div class="modal-panel">
+        <div class="modal-header"><h2 id="tituloApertura">Apertura del diario</h2></div>
+        <form id="formApertura" class="modal-body section-form">
+          <p class="business-hint">Registra los saldos documentados al corte y su contrapartida en patrimonio.</p>
+          <div class="field"><label for="fechaAperturaFin">Fecha de corte</label><input type="date" id="fechaAperturaFin" name="fecha" required /></div>
+          <div class="field"><label for="evidenciaFin">Referencia del respaldo o arqueo</label><input id="evidenciaFin" name="referencia" maxlength="120" required /></div>
+          <div class="field"><label for="descripcionApertura">Descripción</label><input id="descripcionApertura" name="descripcion" maxlength="240" required /></div>
+          <div id="partidasApertura" class="business-stack"></div>
+          <button type="button" class="btn secondary" id="agregarPartida">Agregar partida</button>
+          <p class="business-status" role="status" data-form-status></p>
+          <div class="quick-actions"><button class="btn secondary" type="button" data-modal-close>Cancelar</button><button class="btn" type="submit">Confirmar apertura</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="modal" id="modalMovimiento" role="dialog" aria-modal="true" aria-labelledby="tituloMovimiento" aria-hidden="true">
+      <div class="modal-panel">
+        <div class="modal-header"><h2 id="tituloMovimiento">Registrar movimiento</h2></div>
+        <form id="formMovimiento" class="modal-body section-form">
+          <div class="form-grid">
+            <div class="field"><label for="tipoMovimientoFin">Tipo de movimiento</label><select id="tipoMovimientoFin" name="tipo"></select></div>
+            <div class="field"><label for="fechaMovimientoFin">Fecha</label><input id="fechaMovimientoFin" name="fecha" type="date" required /></div>
+            <div class="field"><label for="debitoFin" id="etiquetaDebito">Cuenta de débito</label><select id="debitoFin" required></select></div>
+            <div class="field"><label for="creditoFin" id="etiquetaCredito">Cuenta de crédito</label><select id="creditoFin" required></select></div>
+            <div class="field"><label for="montoFin">Monto en pesos</label><input type="number" min=".01" step=".01" id="montoFin" name="monto" required /></div>
+            <div class="field"><label for="referenciaFin">Referencia opcional</label><input id="referenciaFin" name="referencia" maxlength="120" /></div>
+            <div class="field full"><label for="descripcionFin">Descripción</label><input id="descripcionFin" name="descripcion" maxlength="240" required /></div>
+          </div>
+          <p class="business-status" role="status" data-form-status></p>
+          <div class="quick-actions"><button class="btn secondary" type="button" data-modal-close>Cancelar</button><button class="btn" type="submit">Guardar movimiento</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="modal" id="modalReversion" role="dialog" aria-modal="true" aria-labelledby="tituloReversion" aria-hidden="true">
+      <div class="modal-panel">
+        <div class="modal-header"><h2 id="tituloReversion">Revertir movimiento</h2></div>
+        <form id="formReversion" class="modal-body section-form">
+          <p id="detalleReversion" class="business-hint"></p>
+          <div class="field"><label for="fechaReversion">Fecha</label><input type="date" name="fecha" id="fechaReversion" required /></div>
+          <div class="field"><label for="motivoReversion">Motivo</label><input name="descripcion" id="motivoReversion" maxlength="240" required /></div>
+          <p class="business-status" role="status" data-form-status></p>
+          <div class="quick-actions"><button class="btn secondary" type="button" data-modal-close>Cancelar</button><button class="btn" type="submit">Confirmar reversión</button></div>
+        </form>
+      </div>
+    </div>
+    <script src="js/perfiles.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/finanzas.js"></script>
+  </body>
+</html>

@@ -46,7 +46,8 @@ Archivos modificados · rutas y servicios FastAPI, modelos SQLAlchemy, pantallas
 de caja e inventario, dependencias de etiquetas y Excel, pruebas y este registro.
 
 Migraciones creadas · `20261205004600_catalogo_pos_fraccionario` y
-`20261205005156_historial_etiquetas`.
+`20261205005156_historial_etiquetas`, con el complemento
+`20261205011200_trazabilidad_peso`.
 
 Implementado y probado en PostgreSQL local · catálogo por unidad, peso,
 volumen o presentación. Etiquetas PNG, SVG y PDF. Historial de impresión.
@@ -71,3 +72,49 @@ con conversiones se deben validar las unidades de cada artículo.
 Decisiones · el backend calcula cantidad base y subtotal. Cada escaneo por
 peso requiere una medición. Si falla la lectura electrónica se conserva el
 flujo manual. La fecha local del negocio se rige por America/Santo_Domingo.
+
+## Sprint 2 · Primera versión del diario financiero
+
+Archivos modificados · módulo FastAPI de finanzas, modelos del diario,
+pantalla Finanzas para el propietario, pruebas y documentación.
+
+Migración creada · `20261205010700_diario_financiero`. Agrega cuentas
+contables y financieras, encabezados de asientos y sus partidas al esquema
+privado `colmado`. Los registros históricos de operaciones se conservan.
+
+Implementado · cuentas por clase y medio financiero, apertura única con
+referencia de evidencia, saldos a fecha de corte, transferencias, ingresos,
+gastos, aportes, retiros, préstamos y pagos de principal. Los saldos de deuda
+y crédito disponible se muestran por separado. El diario registra reversiones
+y conserva los movimientos originales. La API requiere clave de idempotencia.
+
+Probado en local · autorización del propietario, apertura, transferencias con
+liquidez constante, pago de principal con menor liquidez y menor deuda,
+comisión separada, reversión, reintentos y validaciones transaccionales de PostgreSQL.
+
+Pendientes del sprint · períodos contables, conciliación bancaria y de
+auxiliares contra el mayor, presupuestos y política de ajustes de apertura.
+El diario registra operaciones manuales; la integración automática con
+venta, compra, inventario, cuentas por cobrar y cuentas por pagar sigue
+pendiente. Los saldos reales deben documentarse al corte.
+
+Riesgos · una apertura incorrecta afecta todos los saldos posteriores.
+El propietario debe verificar el respaldo de cada importe y acordar las
+contrapartidas con el responsable contable antes del piloto.
+
+Decisiones · el saldo se deriva de las partidas del diario. Las operaciones
+históricas del sistema anterior no se convierten automáticamente en caja.
+PostgreSQL exige partida doble y cierra cada asiento al finalizar su transacción.
+
+## Estado de publicación
+
+Versión V3 implementada y probada localmente en el alcance detallado arriba.
+Preview pendiente de acceso a la cuenta escolar y a una base de pruebas
+independiente. Las conexiones actuales no listan el proyecto escolar.
+Producción requiere respaldo reciente restaurado y aprobación explícita.
+
+Prioridad de continuación · terminar el corte contable y la conciliación;
+después integrar pagos mixtos, devoluciones, ventas y compras con el diario.
+La emisión fiscal necesita validación oficial y un proveedor habilitado.
+También quedan pendientes los reportes avanzados, el piloto y la verificación
+física de los periféricos.

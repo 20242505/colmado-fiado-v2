@@ -25,3 +25,9 @@
 - La promoción requiere respaldo reciente autorizado y restaurado, una base
   independiente para Preview, verificación de permisos y conciliación, y
   aprobación del propietario.
+- El diario financiero se instala vacío. Para iniciar la operación, reconciliar
+  efectivo real, bancos, inventario, deudas y auxiliares al corte. Registrar la
+  referencia de la evidencia y proteger el acceso de escritura al propietario.
+- Revalidar los roles al aplicar el diario. El rol técnico puede insertar
+  asientos y partidas durante la misma transacción. La base rechaza asientos
+  descuadrados y partidas agregadas después de que el asiento quede registrado.
