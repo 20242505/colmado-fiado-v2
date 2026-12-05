@@ -1,68 +1,60 @@
-# Responsable: Miguelangel. Logica de negocio: ventas de contado y su detalle.
+# Responsable del flujo original: Miguelangel.
+from collections import defaultdict
 from decimal import Decimal
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from backend.modelos import Venta, DetalleVenta, Producto
+
+from backend.modelos import DetalleVenta, MedicionPeso, Producto, Venta
+from backend.servicios.catalogo import preparar_venta
 from backend.servicios.excepciones import NoEncontradoError, ReglaNegocioError
 from backend.servicios.jornada import exigir_dia_abierto
-from backend.servicios.servicio_productos import descontar_existencia
-
-CENTAVO = Decimal("0.01")
+from backend.servicios.servicio_productos import mover
 
 
-def agrupar_lineas(items: list[dict]) -> dict[int, int]:
-    """Suma las cantidades si el mismo producto viene en varias líneas."""
-    pedido: dict[int, int] = {}
-    for item in items:
-        pedido[item["producto_id"]] = pedido.get(item["producto_id"], 0) + item["cantidad"]
-    return pedido
-
-
-def registrar_venta_contado(db: Session, usuario_id: int, items: list[dict],
-                             observacion: str | None = None) -> Venta:
-    if not items:
-        raise ReglaNegocioError("La venta necesita al menos un producto")
-
-    fecha = exigir_dia_abierto(db)
-    pedido = agrupar_lineas(items)
+def preparar_detalle(db, actor, items):
+    ids = {item.producto_id for item in items}
     productos = {p.id_producto: p for p in db.scalars(select(Producto).where(
-        Producto.id_producto.in_(pedido),
+        Producto.id_producto.in_(ids), Producto.negocio_id == actor.negocio_id, Producto.activo,
     ).order_by(Producto.id_producto).with_for_update())}
-    for producto_id, cantidad in sorted(pedido.items()):
-        producto = productos.get(producto_id)
-        if producto is None or not producto.activo:
-            raise NoEncontradoError(f"Producto {producto_id} no encontrado")
-        if producto.existencia < cantidad:
-            raise ReglaNegocioError(
-                f"Stock insuficiente para '{producto.nombre}': "
-                f"hay {producto.existencia}, se pidieron {cantidad}",
-                codigo="SIN_EXISTENCIA", estado=409,
-            )
+    lineas = []
+    consumo = defaultdict(Decimal)
+    for item in items:
+        producto = productos.get(item.producto_id)
+        if producto is None:
+            raise NoEncontradoError(f"Producto {item.producto_id} no encontrado.")
+        seleccion = preparar_venta(db, producto, item)
+        consumo[producto.id_producto] += seleccion.base
+        if consumo[producto.id_producto] > producto.existencia:
+            raise ReglaNegocioError(f"Stock insuficiente para {producto.nombre}.", "SIN_EXISTENCIA", 409)
+        lineas.append((producto, item, seleccion))
+    return lineas
 
-    venta = Venta(tipo="contado", id_cliente=None, id_usuario=usuario_id, total=0, nota=observacion, fecha=fecha)
+
+def guardar_detalle(db, venta, lineas, actor):
+    for producto, item, seleccion in lineas:
+        detalle = DetalleVenta(
+            id_venta=venta.id_venta, id_producto=producto.id_producto, cantidad=seleccion.base,
+            cantidad_comercial=seleccion.comercial, unidad_comercial=seleccion.unidad,
+            codigo_escaneado=item.codigo_escaneado, precio_unitario=seleccion.precio,
+            costo_unitario=producto.costo_promedio, subtotal=seleccion.subtotal,
+        )
+        db.add(detalle)
+        if item.pesaje:
+            db.flush()
+            db.add(MedicionPeso(id_detalle_venta=detalle.id_detalle_venta, **item.pesaje.model_dump()))
+        mover(db, producto, -seleccion.base, actor.id_usuario, "venta", venta.id_venta)
+
+
+def registrar_venta_contado(db: Session, actor, items, observacion: str | None = None) -> Venta:
+    fecha = exigir_dia_abierto(db)
+    lineas = preparar_detalle(db, actor, items)
+    total = sum((seleccion.subtotal for _, _, seleccion in lineas), Decimal(0))
+    venta = Venta(tipo="contado", id_cliente=None, id_usuario=actor.id_usuario,
+                  total=total, nota=observacion, fecha=fecha)
     db.add(venta)
-    db.flush()  # asigna id_venta antes de insertar el detalle
-
-    total = Decimal("0")
-    for producto_id, cantidad in sorted(pedido.items()):
-        producto = productos[producto_id]
-        # El precio siempre sale de la base: el cliente no puede decidirlo.
-        precio_unitario = producto.precio_venta
-        subtotal = (precio_unitario * cantidad).quantize(CENTAVO)
-        total += subtotal
-        db.add(DetalleVenta(
-            id_venta=venta.id_venta,
-            id_producto=producto_id,
-            cantidad=cantidad,
-            precio_unitario=precio_unitario,
-            costo_unitario=producto.precio_compra,
-            subtotal=subtotal,
-        ))
-        descontar_existencia(db, producto, cantidad)
-
-    venta.total = total
-    db.commit()
-    db.refresh(venta)
+    db.flush()
+    guardar_detalle(db, venta, lineas, actor)
     return venta
 
 

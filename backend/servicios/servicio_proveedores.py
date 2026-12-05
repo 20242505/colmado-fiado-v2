@@ -1,13 +1,14 @@
 # Responsable: Miguelangel. Logica de negocio: proveedores, compras y pagos a proveedor.
 from datetime import date
 from decimal import Decimal
-from sqlalchemy import func
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from backend.modelos import Proveedor, Compra, DetalleCompra, PagoProveedor, Producto
 from backend.servicios.excepciones import NoEncontradoError, ReglaNegocioError
-from backend.servicios.servicio_productos import sumar_existencia
+from backend.servicios.catalogo import convertir, presentacion
+from backend.servicios import precision
+from backend.servicios.servicio_productos import mover
 
-CENTAVO = Decimal("0.01")
 
 
 def crear_proveedor(db: Session, nombre: str, contacto: str | None, telefono: str | None) -> Proveedor:
@@ -45,46 +46,44 @@ def eliminar_proveedor(db: Session, proveedor_id: int) -> None:
     db.commit()
 
 
-def registrar_compra(db: Session, proveedor_id: int, usuario_id: int, items: list[dict],
+def registrar_compra(db: Session, proveedor_id: int, actor, items,
                       fecha_vencimiento: date | None = None) -> Compra:
     obtener_proveedor(db, proveedor_id)
-    if not items:
-        raise ReglaNegocioError("La compra necesita al menos un producto")
-
-    # Si el mismo producto viene en varias líneas con el mismo costo, se suman.
-    pedido: dict[tuple[int, Decimal], int] = {}
-    for item in items:
-        clave = (item["producto_id"], item["costo_unitario"])
-        pedido[clave] = pedido.get(clave, 0) + item["cantidad"]
-
-    productos = {}
-    for producto_id, _ in pedido:
-        producto = db.get(Producto, producto_id)
-        if producto is None:
-            raise NoEncontradoError(f"Producto {producto_id} no encontrado")
-        productos[producto_id] = producto
-
-    compra = Compra(id_proveedor=proveedor_id, id_usuario=usuario_id, total=0,
-                     fecha_vencimiento=fecha_vencimiento)
+    ids = {linea.producto_id for linea in items}
+    productos = {p.id_producto: p for p in db.scalars(select(Producto).where(
+        Producto.id_producto.in_(ids), Producto.negocio_id == actor.negocio_id, Producto.activo,
+    ).order_by(Producto.id_producto).with_for_update())}
+    compra = Compra(id_proveedor=proveedor_id, id_usuario=actor.id_usuario, total=0,
+                    fecha_vencimiento=fecha_vencimiento)
     db.add(compra)
-    db.flush()  # asigna id_compra antes de insertar el detalle
-
-    total = Decimal("0")
-    for (producto_id, costo_unitario), cantidad in sorted(pedido.items()):
-        subtotal = (costo_unitario * cantidad).quantize(CENTAVO)
+    db.flush()
+    total = Decimal(0)
+    for linea in items:
+        producto = productos.get(linea.producto_id)
+        if producto is None:
+            raise NoEncontradoError(f"Producto {linea.producto_id} no encontrado.")
+        unidad = linea.unidad or producto.unidad_base
+        if linea.presentacion_id:
+            paquete = presentacion(db, producto, linea.presentacion_id)
+            if linea.cantidad != linea.cantidad.to_integral_value():
+                raise ReglaNegocioError("La cantidad de paquetes debe ser entera.")
+            base = precision.cantidad(linea.cantidad * paquete.cantidad_base)
+            unidad = paquete.nombre
+        else:
+            base = precision.cantidad(convertir(db, linea.cantidad, unidad, producto.unidad_base))
+        if base <= 0:
+            raise ReglaNegocioError("La cantidad recibida está por debajo de la precisión admitida.")
+        importe = linea.costo_unitario * linea.cantidad
+        subtotal = precision.dinero(importe)
+        costo_base = precision.costo(importe / base)
         total += subtotal
         db.add(DetalleCompra(
-            id_compra=compra.id_compra,
-            id_producto=producto_id,
-            cantidad=cantidad,
-            costo_unitario=costo_unitario,
+            id_compra=compra.id_compra, id_producto=producto.id_producto, cantidad=base,
+            cantidad_comercial=linea.cantidad, unidad_comercial=unidad, costo_unitario=costo_base,
             subtotal=subtotal,
         ))
-        sumar_existencia(db, producto_id, cantidad)
-
+        mover(db, producto, base, actor.id_usuario, "compra", compra.id_compra, costo_entrada=costo_base)
     compra.total = total
-    db.commit()
-    db.refresh(compra)
     return compra
 
 
@@ -120,6 +119,5 @@ def registrar_pago_proveedor(db: Session, proveedor_id: int, usuario_id: int, co
     pago = PagoProveedor(id_compra=compra_id, id_usuario=usuario_id, monto=monto, nota=nota)
     db.add(pago)
     compra.estado_pago = "pagada" if monto == pendiente else "parcial"
-    db.commit()
-    db.refresh(pago)
+    db.flush()
     return pago

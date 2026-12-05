@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 from backend.modelos import Abono, Cliente, Configuracion, DetalleVenta, Producto, Venta
 from backend.servicios.excepciones import ErrorNegocio, NoEncontradoError
 from backend.servicios.jornada import exigir_dia_abierto
-from backend.servicios.servicio_productos import descontar_existencia
+from backend.servicios.servicio_ventas import guardar_detalle, preparar_detalle
+from backend.servicios.precision import dinero as redondear_monto
 
 DEUDA = text("select saldo from colmado.vista_saldos_clientes where id_cliente = :id")
 
@@ -100,27 +101,8 @@ def registrar_venta(db: Session, cliente_id, vendedor, pedido, nota, autorizador
     if not cliente.activo:
         raise ErrorNegocio(f"{cliente.nombre} está inactivo y no puede recibir fiado.", "CLIENTE_INACTIVO", 409)
 
-    productos = {
-        p.id_producto: p for p in db.scalars(
-            select(Producto).where(Producto.id_producto.in_(pedido)).order_by(Producto.id_producto).with_for_update()
-        )
-    }
-    lineas = []
-    for producto_id, cantidad in sorted(pedido.items()):
-        producto = productos.get(producto_id)
-        if producto is None or not producto.activo:
-            raise NoEncontradoError(f"No existe o no está activo el producto {producto_id}.")
-        if producto.existencia < cantidad:
-            raise ErrorNegocio(
-                f"No hay suficiente {producto.nombre}: hay {producto.existencia} y se piden {cantidad}.",
-                "SIN_EXISTENCIA", 409,
-            )
-        lineas.append({
-            "idProducto": producto_id, "producto": producto.nombre, "cantidad": cantidad,
-            "precioUnitario": producto.precio_venta, "subtotal": producto.precio_venta * cantidad,
-        })
-
-    total = sum(linea["subtotal"] for linea in lineas)
+    detalles = preparar_detalle(db, vendedor, pedido)
+    total = sum((seleccion.subtotal for _, _, seleccion in detalles), Decimal(0))
     saldo = saldo_cliente(db, cliente_id)
     nuevo = saldo + total
     excede = nuevo > cliente.limite_credito
@@ -134,20 +116,17 @@ def registrar_venta(db: Session, cliente_id, vendedor, pedido, nota, autorizador
     _, en_atraso, dias_sin_pagar, _ = evaluar_atraso(historial(db, cliente_id), dias)
     aviso = f"El cliente lleva {dias_sin_pagar} días sin abonar." if en_atraso else None
     venta = Venta(
-        tipo="fiado", id_cliente=cliente_id, id_usuario=vendedor, total=total, nota=nota, fecha=fecha,
+        tipo="fiado", id_cliente=cliente_id, id_usuario=vendedor.id_usuario, total=total, nota=nota, fecha=fecha,
         excede_limite=excede, autorizada_por=autorizador if excede else None,
     )
     db.add(venta)
     db.flush()
-    for linea in lineas:
-        pid = linea["idProducto"]
-        db.add(DetalleVenta(
-            id_venta=venta.id_venta, id_producto=pid, cantidad=linea["cantidad"],
-            precio_unitario=linea["precioUnitario"], costo_unitario=productos[pid].precio_compra,
-            subtotal=linea["subtotal"],
-        ))
-        descontar_existencia(db, productos[pid], linea["cantidad"])
-    db.commit()
+    guardar_detalle(db, venta, detalles, vendedor)
+    lineas = [{
+        "idProducto": producto.id_producto, "producto": producto.nombre,
+        "cantidad": seleccion.comercial, "cantidadBase": seleccion.base, "unidad": seleccion.unidad,
+        "precioUnitario": seleccion.precio, "subtotal": seleccion.subtotal,
+    } for producto, _, seleccion in detalles]
     return {
         "idVenta": venta.id_venta, "idCliente": cliente_id, "cliente": cliente.nombre,
         "fecha": venta.fecha, "total": total, "saldoAnterior": saldo, "saldoNuevo": nuevo,
@@ -159,7 +138,7 @@ def registrar_venta(db: Session, cliente_id, vendedor, pedido, nota, autorizador
 def registrar_abono(db, cliente_id, usuario, monto, nota):
     fecha = exigir_dia_abierto(db)
     cliente = buscar_cliente(db, cliente_id, bloquear=True)
-    if monto <= 0 or monto != monto.quantize(Decimal("0.01")):
+    if monto <= 0 or monto != redondear_monto(monto):
         raise ErrorNegocio("El abono debe ser mayor que cero y tener hasta dos decimales.", "ABONO_INVALIDO")
     saldo = saldo_cliente(db, cliente_id)
     if saldo <= 0:
@@ -169,7 +148,6 @@ def registrar_abono(db, cliente_id, usuario, monto, nota):
     abono = Abono(id_cliente=cliente_id, id_usuario=usuario, monto=monto, nota=nota, fecha=fecha)
     db.add(abono)
     db.flush()
-    db.commit()
     return {
         "idAbono": abono.id_abono, "idCliente": cliente_id, "cliente": cliente.nombre,
         "fecha": abono.fecha, "saldoAnterior": saldo, "monto": monto,

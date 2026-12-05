@@ -30,10 +30,21 @@
             <section class="card business-card">
               <div class="card-header"><h2 class="card-title">Productos de la venta</h2></div>
               <div class="card-body">
+                <div class="quick-actions">
+                  <button type="button" class="btn secondary" id="activarLector">Leer código de barras</button>
+                  <button type="button" class="btn secondary" id="pesarProducto">Pesar producto</button>
+                </div>
+                <div class="field" id="panelLector" hidden>
+                  <label for="codigoLector">Código de barras o SKU</label>
+                  <input id="codigoLector" type="text" maxlength="80" autocomplete="off" />
+                  <small>Escanea o digita el código y pulsa Enter.</small>
+                </div>
                 <div class="field"><label for="buscarProducto">Buscar por nombre o código</label><input id="buscarProducto" type="search" /></div>
                 <form id="agregarProducto" class="business-toolbar">
                   <div class="field"><label for="productoVenta">Producto</label><select id="productoVenta" required></select></div>
-                  <div class="field"><label for="cantidadVenta">Cantidad</label><input id="cantidadVenta" type="number" min="1" max="100000" step="1" value="1" required /></div>
+                  <div class="field"><label for="cantidadVenta">Cantidad</label><input id="cantidadVenta" type="text" inputmode="decimal" value="1" required /></div>
+                  <div class="field" id="campoUnidad" hidden><label for="unidadVenta">Unidad</label><select id="unidadVenta"></select></div>
+                  <div class="field" id="campoPresentacion" hidden><label for="presentacionVenta">Presentación</label><select id="presentacionVenta"></select></div>
                   <button class="btn secondary" type="submit">Agregar producto</button>
                 </form>
                 <p id="carritoVacio" class="business-hint">Agrega productos para comenzar la venta.</p>
@@ -72,6 +83,26 @@
         </div>
       </main>
     </div>
+    <div class="modal" id="modalPeso" role="dialog" aria-modal="true" aria-labelledby="pesoTitulo" aria-hidden="true">
+      <div class="modal-panel">
+        <div class="modal-header"><div><h2 id="pesoTitulo">Pesar producto</h2><p id="detallePeso"></p></div></div>
+        <form id="formPeso">
+          <div class="modal-body section-form">
+            <div class="quick-actions">
+              <button class="btn secondary" id="leerPeso" type="button">Leer peso</button>
+              <button class="btn secondary" id="digitarPeso" type="button">Digitar peso</button>
+              <button class="btn secondary" id="conectarBalanza" type="button">Conectar balanza</button>
+            </div>
+            <p id="estadoPeso" class="business-status" role="status"></p>
+            <div class="field"><label for="pesoGruto">Peso medido</label><input id="pesoGruto" type="text" inputmode="decimal" required autocomplete="off" /></div>
+            <div class="field"><label for="taraPeso">Tara opcional</label><input id="taraPeso" type="text" inputmode="decimal" value="0" /></div>
+            <div class="field"><label for="unidadPeso">Unidad</label><select id="unidadPeso"></select></div>
+            <small id="netoPeso"></small>
+          </div>
+          <div class="modal-footer"><button class="btn secondary" type="button" data-modal-close>Cancelar</button><button class="btn" id="confirmarPeso" type="submit">Confirmar peso</button></div>
+        </form>
+      </div>
+    </div>
 
     <div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-hidden="true">
       <div class="modal-panel">
@@ -90,6 +121,7 @@
     <div class="toast-region" aria-live="polite"></div>
     <script src="js/perfiles.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/balanza.js"></script>
     <script src="js/ventas.js"></script>
   </body>
 </html>

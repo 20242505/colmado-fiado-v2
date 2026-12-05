@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from backend.auth import UsuarioActual, dueno_actual
 from backend.datos import get_db
 from backend.servicios import servicio_cierre
+from backend.servicios.idempotencia import ClaveOperacion, ejecutar
 
 router = APIRouter(tags=["Cierre diario y gastos"])
 
@@ -35,11 +36,16 @@ def resumen(fecha: date | None = None, db: Session = Depends(get_db)):
 
 
 @router.post("/cierres", status_code=201)
-def cerrar_dia(datos: CierreDto, db: Session = Depends(get_db), dueno: UsuarioActual = Depends(dueno_actual)):
-    return servicio_cierre.cerrar_dia(db, dueno.id_usuario, datos.fecha, datos.efectivo_contado,
-                                      datos.observaciones)
+def cerrar_dia(datos: CierreDto, db: Session = Depends(get_db), dueno: UsuarioActual = Depends(dueno_actual),
+               clave: ClaveOperacion = None):
+    return ejecutar(db, dueno, "cierre", clave, datos.model_dump(mode="json"),
+                    lambda: servicio_cierre.cerrar_dia(
+                        db, dueno.id_usuario, datos.fecha, datos.efectivo_contado, datos.observaciones,
+                    ))
 
 
 @router.post("/gastos", status_code=201)
-def registrar_gasto(datos: GastoDto, db: Session = Depends(get_db), usuario: UsuarioActual = Depends(dueno_actual)):
-    return servicio_cierre.registrar_gasto(db, usuario.id_usuario, datos.descripcion, datos.tipo, datos.monto)
+def registrar_gasto(datos: GastoDto, db: Session = Depends(get_db), usuario: UsuarioActual = Depends(dueno_actual),
+                    clave: ClaveOperacion = None):
+    return ejecutar(db, usuario, "gasto", clave, datos.model_dump(mode="json"),
+                    lambda: servicio_cierre.registrar_gasto(db, usuario.id_usuario, datos.descripcion, datos.tipo, datos.monto))

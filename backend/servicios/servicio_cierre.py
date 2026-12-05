@@ -8,13 +8,11 @@ from sqlalchemy.orm import Session
 from backend.modelos import Abono, CierreDiario, DetalleVenta, Gasto, Producto, Venta
 from backend.servicios.excepciones import ErrorNegocio
 from backend.servicios.jornada import ZONA_RD, bloquear_dia, del_dia as _del_dia, exigir_dia_abierto, hoy_rd
+from backend.servicios.precision import dinero
 from backend.servicios.servicio_usuarios import exigir_dueno
 
-CENTAVO = Decimal("0.01")
-
-
 def _suma(db: Session, columna, *filtros) -> Decimal:
-    return Decimal(db.query(func.coalesce(func.sum(columna), 0)).filter(*filtros).scalar()).quantize(CENTAVO)
+    return dinero(Decimal(db.query(func.coalesce(func.sum(columna), 0)).filter(*filtros).scalar()))
 
 
 def _hora_rd(fecha) -> str:
@@ -28,14 +26,14 @@ def calcular_resumen(db: Session, fecha: date) -> dict:
     abonos = _suma(db, Abono.monto, _del_dia(Abono.fecha, fecha))
 
     costo_unitario = func.coalesce(DetalleVenta.costo_unitario, Producto.precio_compra)
-    costo = Decimal(db.query(func.coalesce(func.sum(DetalleVenta.cantidad * costo_unitario), 0))
+    costo = dinero(Decimal(db.query(func.coalesce(func.sum(DetalleVenta.cantidad * costo_unitario), 0))
                     .join(Venta, Venta.id_venta == DetalleVenta.id_venta)
                     .join(Producto, Producto.id_producto == DetalleVenta.id_producto)
-                    .filter(_del_dia(Venta.fecha, fecha)).scalar()).quantize(CENTAVO)
+                    .filter(_del_dia(Venta.fecha, fecha)).scalar()))
 
     gastos = db.query(Gasto).filter(_del_dia(Gasto.fecha, fecha)).order_by(Gasto.fecha).all()
-    total_gastos = sum((g.monto for g in gastos), Decimal("0")).quantize(CENTAVO)
-    gastos_negocio = sum((g.monto for g in gastos if g.tipo == "negocio"), Decimal("0")).quantize(CENTAVO)
+    total_gastos = dinero(sum((g.monto for g in gastos), Decimal("0")))
+    gastos_negocio = dinero(sum((g.monto for g in gastos if g.tipo == "negocio"), Decimal("0")))
 
     # Ganancia del negocio: lo vendido (contado + fiado) menos lo que costó y menos gastos del negocio.
     # Lo que se saca "para la casa" no es gasto del negocio: baja la caja pero no la ganancia.
@@ -77,8 +75,7 @@ def registrar_gasto(db: Session, id_usuario: int, descripcion: str, tipo: str, m
     fecha = exigir_dia_abierto(db)
     gasto = Gasto(id_usuario=id_usuario, descripcion=descripcion.strip(), tipo=tipo, monto=monto, fecha=fecha)
     db.add(gasto)
-    db.commit()  # usuario inexistente -> IntegrityError -> 400 REFERENCIA_INVALIDA (main.py)
-    db.refresh(gasto)
+    db.flush()
     return {"id_gasto": gasto.id_gasto, "descripcion": gasto.descripcion, "tipo": gasto.tipo,
             "monto": gasto.monto, "hora": _hora_rd(gasto.fecha)}
 
@@ -100,5 +97,5 @@ def cerrar_dia(db: Session, id_usuario: int, fecha: date, efectivo_contado: Deci
         efectivo_contado=efectivo_contado, diferencia=efectivo_contado - r["efectivo_esperado"],
         observaciones=(observaciones or "").strip() or None,
     ))
-    db.commit()  # dos cierres a la vez del mismo día -> UNIQUE(fecha) -> 409 DUPLICADO
+    db.flush()
     return calcular_resumen(db, fecha)

@@ -8,7 +8,8 @@ from backend.auth import UsuarioActual, dueno_actual, usuario_actual, validar_cr
 from backend.datos import get_db
 from backend.servicios import servicio_fiado as servicio
 from backend.servicios.excepciones import ErrorNegocio
-from backend.servicios.servicio_ventas import agrupar_lineas
+from backend.servicios.catalogo import DatosLinea
+from backend.servicios.idempotencia import ClaveOperacion, ejecutar
 
 router = APIRouter(tags=["Clientes y crédito"])
 
@@ -28,9 +29,8 @@ class Limite(BaseModel):
     nuevo_limite: Decimal = Field(alias="nuevoLimite", ge=0, max_digits=12, decimal_places=2)
 
 
-class LineaVenta(BaseModel):
+class LineaVenta(DatosLinea):
     producto_id: int = Field(alias="idProducto", gt=0)
-    cantidad: int = Field(ge=1, le=100000)
 
 
 class CredencialesDueno(BaseModel):
@@ -40,7 +40,7 @@ class CredencialesDueno(BaseModel):
 
 class VentaFiada(BaseModel):
     id_cliente: int = Field(alias="idCliente", gt=0)
-    productos: list[LineaVenta] = Field(min_length=1)
+    productos: list[LineaVenta] = Field(min_length=1, max_length=200)
     autorizar_como_dueno: bool = Field(default=False, alias="autorizarComoDueno")
     autorizacion: CredencialesDueno | None = None
     nota: str | None = Field(default=None, max_length=250)
@@ -91,7 +91,7 @@ def estado_cuenta(cliente_id: int, db: Session = Depends(get_db)):
 @router.post("/fiado/ventas", status_code=201, include_in_schema=False)
 @router.post("/ventas/credito", status_code=201)
 def fiar(datos: VentaFiada, request: Request, db: Session = Depends(get_db),
-         vendedor: UsuarioActual = Depends(usuario_actual)):
+         vendedor: UsuarioActual = Depends(usuario_actual), clave: ClaveOperacion = None):
     autorizador = None
     if datos.autorizacion:
         credenciales = datos.autorizacion
@@ -101,14 +101,18 @@ def fiar(datos: VentaFiada, request: Request, db: Session = Depends(get_db),
         autorizador = perfil["id_usuario"]
     elif datos.autorizar_como_dueno:
         autorizador = dueno_actual(vendedor).id_usuario
-    pedido = agrupar_lineas([linea.model_dump() for linea in datos.productos])
-    return servicio.registrar_venta(db, datos.id_cliente, vendedor.id_usuario, pedido, datos.nota, autorizador)
+    huella = datos.model_dump(mode="json", exclude={"autorizacion"})
+    huella["autorizador"] = autorizador
+    return ejecutar(db, vendedor, "venta_credito", clave, huella,
+                    lambda: servicio.registrar_venta(db, datos.id_cliente, vendedor, datos.productos, datos.nota, autorizador))
 
 
 @router.post("/fiado/abonos", status_code=201, include_in_schema=False)
 @router.post("/abonos", status_code=201)
-def abonar(datos: Abono, db: Session = Depends(get_db), cajero: UsuarioActual = Depends(usuario_actual)):
-    return servicio.registrar_abono(db, datos.id_cliente, cajero.id_usuario, datos.monto, datos.nota)
+def abonar(datos: Abono, db: Session = Depends(get_db), cajero: UsuarioActual = Depends(usuario_actual),
+           clave: ClaveOperacion = None):
+    return ejecutar(db, cajero, "abono", clave, datos.model_dump(mode="json"),
+                    lambda: servicio.registrar_abono(db, datos.id_cliente, cajero.id_usuario, datos.monto, datos.nota))
 
 
 @router.get("/fiado/saldo-en-la-calle", dependencies=[Depends(dueno_actual)], include_in_schema=False)

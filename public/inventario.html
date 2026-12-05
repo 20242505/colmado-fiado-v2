@@ -54,6 +54,7 @@
               </p>
             </div>
             <div class="button-row">
+              <button class="btn secondary" id="importarCatalogo" type="button">Importar catálogo</button>
               <button class="btn secondary" id="exportButton" type="button">
                 <svg
                   class="icon"
@@ -291,6 +292,16 @@
                 required
               /><datalist id="productCategory"></datalist>
             </div>
+            <div class="field"><label for="modalidadProducto">Modalidad de venta</label>
+              <select id="modalidadProducto">
+                <option value="unidad">Por unidad</option><option value="peso">Por peso</option>
+                <option value="volumen">Por volumen</option><option value="presentacion">Por presentación</option>
+              </select>
+            </div>
+            <div class="field"><label for="subcategoriaProducto">Subcategoría opcional</label><input id="subcategoriaProducto" maxlength="70" /></div>
+            <div class="field"><label for="unidadBaseProducto">Unidad de inventario</label><select id="unidadBaseProducto" required></select></div>
+            <div class="field"><label for="unidadVentaProducto">Unidad de precio</label><select id="unidadVentaProducto" required></select></div>
+            <div class="field full"><label for="descripcionProducto">Descripción opcional</label><input id="descripcionProducto" maxlength="250" /></div>
             <div class="field">
               <label class="required" for="purchasePrice"
                 >Precio de compra</label
@@ -301,7 +312,7 @@
                   id="purchasePrice"
                   type="number"
                   min="0"
-                  step="0.01"
+                  step="0.000001"
                   required
                 />
               </div>
@@ -326,13 +337,17 @@
                 id="productStock"
                 type="number"
                 min="0"
-                step="1"
+                step="0.000001"
                 required
               />
             </div>
             <div class="field">
               <label class="required" for="minStock">Existencia mínima</label
-              ><input id="minStock" type="number" min="0" step="1" required />
+              ><input id="minStock" type="number" min="0" step="0.000001" required />
+            </div>
+            <div class="field"><label for="maxStock">Existencia máxima opcional</label><input id="maxStock" type="number" min="0" step="0.000001" /></div>
+            <div class="field full" id="panelHerramientasProducto" hidden>
+              <button class="btn secondary" type="button" id="herramientasProducto">Códigos, presentaciones y etiquetas</button>
             </div>
           </div>
           <div class="modal-footer">
@@ -341,6 +356,59 @@
             ><button class="btn" type="submit">Guardar producto</button>
           </div>
         </form>
+      </div>
+    </div>
+    <div class="modal" id="modalCatalogo" role="dialog" aria-modal="true" aria-labelledby="tituloCatalogo" aria-hidden="true">
+      <div class="modal-panel">
+        <div class="modal-header"><div><h2 id="tituloCatalogo">Códigos y presentaciones</h2><p id="productoCatalogo"></p></div>
+          <button type="button" class="btn secondary" data-modal-close>Cerrar</button></div>
+        <div class="modal-body business-stack">
+          <form class="form-grid" id="formPresentacion">
+            <div class="field"><label for="nombrePresentacion">Presentación</label><input id="nombrePresentacion" maxlength="30" placeholder="Ej. caja de 24" required /></div>
+            <div class="field"><label for="cantidadPresentacion">Unidades base por presentación</label><input id="cantidadPresentacion" type="number" min=".000001" step=".000001" required /></div>
+            <div class="field"><label for="precioPresentacion">Precio opcional</label><input id="precioPresentacion" type="number" min=".01" step=".01" /></div>
+            <div class="field"><button type="submit" class="btn secondary">Crear presentación</button></div>
+          </form>
+          <form class="form-grid" id="formCodigo">
+            <div class="field"><label for="nuevoCodigo">Código adicional</label><input id="nuevoCodigo" maxlength="80" required /></div>
+            <div class="field"><label for="formatoCodigo">Formato</label><select id="formatoCodigo">
+              <option value="ean13">EAN-13</option><option value="ean8">EAN-8</option><option value="upca">UPC-A</option><option value="code128">Code 128</option>
+            </select></div>
+            <div class="field"><label for="presentacionCodigo">Presentación opcional</label><select id="presentacionCodigo"></select></div>
+            <div class="field"><button type="submit" class="btn secondary">Asociar código</button></div>
+          </form>
+          <form class="form-grid" id="formEtiqueta">
+            <div class="field"><label for="codigoEtiqueta">Código para etiqueta</label><select id="codigoEtiqueta" required></select></div>
+            <div class="field"><label for="formatoEtiqueta">Archivo</label><select id="formatoEtiqueta">
+              <option value="pdf">PDF para imprimir</option><option value="png">PNG</option><option value="svg">SVG</option>
+            </select></div>
+            <div class="field"><label for="copiasEtiqueta">Copias</label><input id="copiasEtiqueta" type="number" min="1" max="50" step="1" value="1" required /></div>
+            <div class="field"><button type="submit" class="btn">Descargar etiqueta</button></div>
+          </form>
+          <button type="button" class="btn secondary" id="verKardex">Ver movimientos de inventario</button>
+          <ul class="stock-list" id="listaKardex"></ul>
+          <p class="business-status" id="estadoCatalogo" role="status"></p>
+        </div>
+      </div>
+    </div>
+    <div class="modal" id="modalImportacion" role="dialog" aria-modal="true" aria-labelledby="tituloImportacion" aria-hidden="true">
+      <div class="modal-panel">
+        <div class="modal-header"><h2 id="tituloImportacion">Importar catálogo</h2>
+          <button type="button" class="btn secondary" data-modal-close>Cerrar</button></div>
+        <div class="modal-body business-stack">
+          <a class="btn secondary" href="/api/productos/importacion/plantilla" download>Descargar plantilla CSV</a>
+          <p class="business-hint">Usa categorías existentes y guarda los códigos como texto. Puedes importar hasta 2,000 productos desde CSV o XLSX.</p>
+          <form class="section-form" id="formImportacion">
+            <div class="field"><label for="archivoImportacion">Archivo de catálogo</label>
+              <input id="archivoImportacion" type="file" accept=".csv,.xlsx" required /></div>
+            <button class="btn secondary" type="submit" id="previsualizarImportacion">Revisar archivo</button>
+          </form>
+          <p class="business-status" id="estadoImportacion" role="status"></p>
+          <details id="detalleImportacion" hidden><summary>Ver filas de la vista previa</summary>
+            <ol id="filasImportacion" class="stock-list"></ol></details>
+          <button class="btn secondary" id="reporteImportacion" type="button" hidden>Descargar reporte de errores</button>
+          <button class="btn" id="aplicarImportacion" type="button" disabled>Confirmar importación</button>
+        </div>
       </div>
     </div>
     <div class="toast-region" aria-live="polite" aria-atomic="true"></div>

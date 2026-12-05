@@ -10,20 +10,21 @@ from backend.auth import UsuarioActual, usuario_actual
 from backend.datos import get_db
 from backend.modelos import Cliente, Venta
 from backend.servicios import servicio_ventas as servicio
+from backend.servicios.catalogo import DatosLinea
+from backend.servicios.idempotencia import ClaveOperacion, ejecutar
 from backend.servicios.jornada import del_dia, hoy_rd
 
 router = APIRouter(prefix="/ventas", tags=["Ventas de Contado"])
 
 
-class DetalleVentaItem(BaseModel):
+class DetalleVentaItem(DatosLinea):
     """El precio no se envía: el servicio usa el precio_venta guardado en la base."""
-    producto_id: int
-    cantidad: int = Field(..., gt=0)
+    producto_id: int = Field(gt=0)
 
 
 class VentaContadoCreate(BaseModel):
     observacion: str | None = Field(default=None, max_length=250)
-    items: list[DetalleVentaItem] = Field(..., min_length=1)
+    items: list[DetalleVentaItem] = Field(..., min_length=1, max_length=200)
 
 
 def _venta_a_dict(venta):
@@ -32,24 +33,22 @@ def _venta_a_dict(venta):
         "fecha": venta.fecha,
         "tipo": venta.tipo,
         "id_usuario": venta.id_usuario,
-        "total": float(venta.total),
+        "total": venta.total,
         "nota": venta.nota,
     }
 
 
 @router.post("/contado", status_code=status.HTTP_201_CREATED)
 def registrar_venta_contado(payload: VentaContadoCreate, db: Session = Depends(get_db),
-                            vendedor: UsuarioActual = Depends(usuario_actual)):
+                            vendedor: UsuarioActual = Depends(usuario_actual), clave: ClaveOperacion = None):
     """
     Registra una venta de contado con su detalle y descuenta el stock de cada producto
     dentro de la misma transacción. Si un producto viene en varias líneas, se suman.
     """
-    venta = servicio.registrar_venta_contado(
-        db, usuario_id=vendedor.id_usuario,
-        items=[item.model_dump() for item in payload.items],
-        observacion=payload.observacion,
-    )
-    return _venta_a_dict(venta)
+    return ejecutar(db, vendedor, "venta_contado", clave, payload.model_dump(mode="json"),
+                    lambda: _venta_a_dict(servicio.registrar_venta_contado(
+                        db, vendedor, payload.items, payload.observacion,
+                    )))
 
 
 @router.get("")

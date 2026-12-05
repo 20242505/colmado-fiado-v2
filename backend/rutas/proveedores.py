@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from backend.auth import UsuarioActual, dueno_actual
 from backend.datos import get_db
+from backend.servicios.catalogo import CantidadPositiva
+from backend.servicios.idempotencia import ClaveOperacion, ejecutar
 from backend.modelos import PagoProveedor
 from backend.servicios import servicio_proveedores as servicio
 
@@ -29,13 +31,15 @@ class ProveedorUpdate(BaseModel):
 
 class DetalleCompraItem(BaseModel):
     producto_id: int
-    cantidad: int = Field(..., gt=0)
-    costo_unitario: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    cantidad: CantidadPositiva
+    costo_unitario: CantidadPositiva
+    unidad: str | None = Field(default=None, max_length=12)
+    presentacion_id: int | None = Field(default=None, gt=0)
 
 
 class CompraCreate(BaseModel):
     fecha_vencimiento: date | None = None
-    items: list[DetalleCompraItem] = Field(..., min_length=1)
+    items: list[DetalleCompraItem] = Field(..., min_length=1, max_length=200)
 
 
 class PagoProveedorCreate(BaseModel):
@@ -60,7 +64,7 @@ def _compra_a_dict(c):
         "id_proveedor": c.id_proveedor,
         "id_usuario": c.id_usuario,
         "fecha": c.fecha,
-        "total": float(c.total),
+        "total": c.total,
         "estado_pago": c.estado_pago,
         "fecha_vencimiento": c.fecha_vencimiento,
     }
@@ -100,17 +104,15 @@ def eliminar_proveedor(proveedor_id: int, db: Session = Depends(get_db)):
 # --- Compras (aumentan stock) ---
 @router.post("/{proveedor_id}/compras", status_code=status.HTTP_201_CREATED)
 def registrar_compra(proveedor_id: int, payload: CompraCreate, db: Session = Depends(get_db),
-                     dueno: UsuarioActual = Depends(dueno_actual)):
+                     dueno: UsuarioActual = Depends(dueno_actual), clave: ClaveOperacion = None):
     """
     Registra una compra al proveedor con su detalle y aumenta el stock de los productos
     dentro de la misma transacción.
     """
-    compra = servicio.registrar_compra(
-        db, proveedor_id, dueno.id_usuario,
-        items=[item.model_dump() for item in payload.items],
-        fecha_vencimiento=payload.fecha_vencimiento,
-    )
-    return _compra_a_dict(compra)
+    return ejecutar(db, dueno, f"compra:{proveedor_id}", clave, payload.model_dump(mode="json"),
+                    lambda: _compra_a_dict(servicio.registrar_compra(
+                        db, proveedor_id, dueno, payload.items, payload.fecha_vencimiento,
+                    )))
 
 
 @router.get("/{proveedor_id}/compras")
@@ -127,17 +129,15 @@ def listar_compras_proveedor(proveedor_id: int, db: Session = Depends(get_db)):
 # --- Pagos a proveedor ---
 @router.post("/{proveedor_id}/pagos", status_code=status.HTTP_201_CREATED)
 def registrar_pago_proveedor(proveedor_id: int, payload: PagoProveedorCreate, db: Session = Depends(get_db),
-                     dueno: UsuarioActual = Depends(dueno_actual)):
+                     dueno: UsuarioActual = Depends(dueno_actual), clave: ClaveOperacion = None):
     """
     Registra un pago realizado al proveedor y actualiza el estado de pago de la compra
     (parcial o pagada).
     """
-    pago = servicio.registrar_pago_proveedor(
-        db, proveedor_id, dueno.id_usuario, payload.compra_id, payload.monto, payload.nota
-    )
-    return {
-        "id_pago_proveedor": pago.id_pago_proveedor,
-        "id_compra": pago.id_compra,
-        "monto": float(pago.monto),
-        "nota": pago.nota,
-    }
+    def escribir():
+        pago = servicio.registrar_pago_proveedor(
+            db, proveedor_id, dueno.id_usuario, payload.compra_id, payload.monto, payload.nota,
+        )
+        return {"id_pago_proveedor": pago.id_pago_proveedor, "id_compra": pago.id_compra,
+                "monto": pago.monto, "nota": pago.nota}
+    return ejecutar(db, dueno, f"pago_proveedor:{proveedor_id}", clave, payload.model_dump(mode="json"), escribir)

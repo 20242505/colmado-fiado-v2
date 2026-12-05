@@ -25,6 +25,7 @@ MAX_INTENTOS = 12
 class UsuarioActual:
     id_usuario: int
     rol: str
+    negocio_id: int
 
 
 def _hash(valor: str) -> str:
@@ -92,13 +93,13 @@ def usuario_actual(request: Request, db: Session = Depends(get_db)) -> UsuarioAc
     token = request.cookies.get(COOKIENAME)
     if token:
         fila = db.execute(
-            select(Usuario.id_usuario, Rol.nombre)
+            select(Usuario.id_usuario, Rol.nombre, Usuario.negocio_id)
             .join(Sesion, Sesion.id_usuario == Usuario.id_usuario)
             .join(Rol, Rol.id_rol == Usuario.id_rol)
             .where(Sesion.token_hash == _hash(token), Sesion.vence_en > func.now(), Usuario.activo)
         ).one_or_none()
         if fila:
-            return UsuarioActual(fila.id_usuario, fila.nombre)
+            return UsuarioActual(fila.id_usuario, fila.nombre, fila.negocio_id)
     raise ErrorNegocio("Inicia sesión para continuar.", "SESION_REQUERIDA", 401)
 
 

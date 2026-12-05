@@ -2,9 +2,9 @@
 from sqlalchemy.orm import Session
 from backend.modelos import Producto
 
-def productos_a_reponer(db: Session):
+def productos_a_reponer(db: Session, negocio_id: int):
     prods = (db.query(Producto)
-               .filter(Producto.activo == True,
+               .filter(Producto.activo, Producto.negocio_id == negocio_id,
                        Producto.existencia <= Producto.existencia_minima)
                .all())
     return [{
