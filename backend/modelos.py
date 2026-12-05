@@ -222,6 +222,10 @@ class MedicionPeso(Base):
     fuente = Column(String(12), nullable=False)
     unidad = Column(String(12), nullable=False)
     neto = Column(Numeric(18, 6), nullable=False)
+    tara = Column(Numeric(18, 6), nullable=False, server_default="0")
+    bruto = Column(Numeric(18, 6))
+    neto_reportado = Column(Boolean, nullable=False, server_default="false")
+    registrada = Column(DateTime(timezone=True), server_default=func.now())
 
 
 class MovimientoInventario(Base):

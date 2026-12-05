@@ -2,7 +2,7 @@
 from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from backend.modelos import Categoria, MovimientoInventario, Producto
+from backend.modelos import Categoria, MovimientoInventario, PresentacionProducto, Producto
 from backend.servicios.catalogo import configurar_medidas, generar_codigo_interno
 from backend.servicios.precision import costo
 from backend.servicios.excepciones import NoEncontradoError, ReglaNegocioError
@@ -91,8 +91,14 @@ def actualizar_producto(db: Session, producto_id: int, actor, stock_anterior=Non
     modalidad = cambios.get("modalidad") or producto.modalidad
     base = cambios.get("unidad_base") or producto.unidad_base
     venta = cambios.get("unidad_venta") or producto.unidad_venta
-    if base != producto.unidad_base and producto.existencia:
-        raise ReglaNegocioError("La unidad base solo cambia con existencia en cero.", "UNIDAD_EN_USO", 409)
+    if base != producto.unidad_base and (
+        producto.existencia
+        or db.scalar(select(MovimientoInventario.id_movimiento).where(
+            MovimientoInventario.id_producto == producto_id).limit(1))
+        or db.scalar(select(PresentacionProducto.id_presentacion).where(
+            PresentacionProducto.id_producto == producto_id).limit(1))
+    ):
+        raise ReglaNegocioError("La unidad base ya se usó en existencias o presentaciones.", "UNIDAD_EN_USO", 409)
     configurar_medidas(db, modalidad, base, venta)
     minimo = cambios.get("existencia_minima", producto.existencia_minima)
     confirmar_rango(minimo, cambios.get("existencia_maxima", producto.existencia_maxima))

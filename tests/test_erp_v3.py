@@ -81,6 +81,8 @@ def test_catalogo_pesaje_y_reintentos(dueno_v3):
     assert cotizacion.status_code == 200, cotizacion.text
     assert cotizacion.json()["subtotal"] == "225.00"
     assert api.post(cotizar, json=linea | {"pesaje": medida | {"neto": "1.01"}}).json()["codigo"] == "PESO_REQUERIDO"
+    assert api.post(cotizar, json=linea | {"pesaje": medida | {"bruto": "1.5", "tara": "0.5"}}).status_code == 422
+    linea |= {"pesaje": medida | {"bruto": "1.5", "tara": "0.25"}}
 
     # Use conexiones independientes para comprobar solicitudes simultáneas.
     engine = motor()
@@ -153,6 +155,7 @@ def test_catalogo_pesaje_y_reintentos(dueno_v3):
         assert detalle.costo_unitario == Decimal("188.398093")
         leido = db.get(MedicionPeso, detalle.id_detalle_venta)
         assert (leido.neto, leido.unidad, leido.fuente) == (Decimal("1.25"), "lb", "manual")
+        assert (leido.bruto, leido.tara, leido.neto_reportado) == (Decimal("1.50"), Decimal("0.25"), False)
         assert db.scalar(select(func.sum(MovimientoInventario.cantidad)).where(
             MovimientoInventario.id_producto == producto,
         )) == Decimal("0.75")

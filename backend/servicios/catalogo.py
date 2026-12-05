@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated, Literal
 import re
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select
 
 from backend.modelos import CodigoBarras, PresentacionProducto, Producto, UnidadMedida
@@ -20,6 +20,19 @@ class Pesaje(BaseModel):
     neto: CantidadPositiva
     unidad: str = Field(max_length=12)
     fuente: Literal["manual", "electronico", "etiqueta"]
+    tara: CantidadPositivaOAcotada = Decimal(0)
+    bruto: CantidadPositiva | None = None
+    neto_reportado: bool = False
+
+    @model_validator(mode="after")
+    def verificar_medicion(self):
+        if self.neto_reportado and (self.tara or self.bruto is not None):
+            raise ValueError("La balanza ya informó el peso neto.")
+        if self.bruto is not None and self.bruto - self.tara != self.neto:
+            raise ValueError("El bruto menos la tara debe corresponder al peso neto.")
+        if self.bruto is None and self.tara:
+            raise ValueError("Indica el peso bruto al registrar una tara.")
+        return self
 
 
 class DatosLinea(BaseModel):

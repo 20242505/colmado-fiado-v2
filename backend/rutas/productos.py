@@ -300,7 +300,7 @@ def listar_presentaciones(producto_id: int, db: Session = Depends(get_db), actor
 @router.post("/{producto_id}/presentaciones", status_code=201)
 def crear_presentacion(producto_id: int, payload: DatosPresentacion, db: Session = Depends(get_db),
                        actor: UsuarioActual = Depends(inventario_actual)):
-    producto = servicio.obtener_producto(db, producto_id, actor.negocio_id)
+    producto = servicio.obtener_producto(db, producto_id, actor.negocio_id, bloquear=True)
     fila = PresentacionProducto(negocio_id=actor.negocio_id, id_producto=producto.id_producto, **payload.model_dump())
     db.add(fila)
     db.commit()

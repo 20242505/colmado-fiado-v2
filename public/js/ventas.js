@@ -292,8 +292,11 @@
     boton.disabled = true;
     try {
       const neto = pesoConfirmable();
+      const reportado = pesaje.netoYaMedido;
+      const bruto = reportado ? null : decimalFijo(enteroFijo(el("pesoGruto").value, 6), 6);
+      const tara = reportado ? "0" : decimalFijo(enteroFijo(el("taraPeso").value || "0", 6), 6);
       await agregar(pesaje.entrada, {cantidad: neto, pesaje: {
-        neto, unidad: el("unidadPeso").value, fuente: pesaje.fuente,
+        neto, bruto, tara, unidad: el("unidadPeso").value, fuente: pesaje.fuente, neto_reportado: reportado,
       }});
       setModal(el("modalPeso"), false);
       if (!el("panelLector").hidden) el("codigoLector").focus();
