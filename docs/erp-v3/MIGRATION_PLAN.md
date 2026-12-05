@@ -31,3 +31,18 @@
 - Revalidar los roles al aplicar el diario. El rol técnico puede insertar
   asientos y partidas durante la misma transacción. La base rechaza asientos
   descuadrados y partidas agregadas después de que el asiento quede registrado.
+
+## Despliegues del proyecto escolar
+
+- Vercel está conectado a GitHub en el repositorio
+  `20242505/colmado-fiado-v2`. Los cambios de `main` disparan un despliegue
+  de producción. Los cambios de otras ramas disparan una vista previa.
+- La base Supabase `colmado-v3-pruebas` está conectada solo a Preview. Ahí se
+  aplican y prueban las migraciones antes de preparar la publicación al
+  dominio principal. Usar registros sintéticos en ese entorno.
+- Configurar `COLMADO_DATABASE_URL` como variable secreta de cada entorno con el
+  rol técnico de la aplicación. Tras agregar o cambiar esa variable, desplegar
+  de nuevo la rama para que la revisión use la conexión asignada.
+- Verificar `/api/salud`, inicio de sesión y una venta de prueba antes de
+  considerar lista una vista previa. La vista previa usa autenticación de
+  Vercel y una cuenta de aplicación separada.
