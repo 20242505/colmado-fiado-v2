@@ -11,7 +11,9 @@
   let productos = [];
   let clientes = [];
   let guardando = false;
-  const credito = () => el("tipoVenta").value === "credito";
+  let zonasDelivery = [];
+  const delivery = () => el("modalidadVenta").value === "delivery";
+  const credito = () => !delivery() && el("tipoVenta").value === "credito";
   const buscar = (texto) => String(texto).normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
   const alertar = (mensaje, error = false) => {
@@ -59,11 +61,18 @@
   }
 
   function pintarModo() {
-    el("clienteCredito").hidden = !credito();
-    el("clienteVenta").required = credito();
+    el("clienteCredito").hidden = !(credito() || delivery());
+    el("clienteVenta").required = credito() || delivery();
+    el("formaVenta").hidden = delivery();
+    el("datosDelivery").hidden = !delivery();
+    el("datosDelivery").querySelectorAll("input,select").forEach(control=>control.disabled=!delivery());
+    el("crearClienteDelivery").hidden = !delivery();
+    for (const id of ["telefonoDelivery","direccionDelivery","zonaDelivery","tarifaDelivery"]) el(id).required = delivery();
+    el("tarifaDelivery").readOnly = session()?.rolClave !== "dueno";
+    el("confirmarVenta").textContent = delivery() ? "Crear pedido demo" : "Registrar venta";
     const cliente = clientes.find((c) => c.idCliente === Number(el("clienteVenta").value));
     el("creditoDisponible").textContent = cliente ? "Crédito disponible " + formatMoney(cliente.disponible) : "";
-    el("confirmarVenta").disabled = guardando || !carrito.length || (credito() && !cliente);
+    el("confirmarVenta").disabled = guardando || !carrito.length || ((credito() || delivery()) && !cliente) || (delivery() && !el("zonaDelivery").value);
     el("confirmarAbono").disabled = !el("clienteAbono").value;
   }
 
@@ -108,6 +117,13 @@
     });
     el("carrito").replaceChildren(...filas);
     el("carritoVacio").hidden = filas.length > 0;
+    el("subtotalDelivery").hidden = !delivery();
+    if (delivery()) {
+      let tarifa = 0n;
+      try { tarifa = enteroFijo(el("tarifaDelivery").value || "0",2); } catch {}
+      el("subtotalDelivery").textContent = "Mercancía " + formatMoney(decimalFijo(total,2)) + " · Delivery " + formatMoney(decimalFijo(tarifa,2));
+      total += tarifa;
+    }
     el("totalVenta").textContent = formatMoney(decimalFijo(total, 2));
     pintarModo();
   }
@@ -310,6 +326,17 @@
   async function registrar(autorizacion = {}) {
     if (!carrito.length) throw new Error("Agrega un producto.");
     const nota = el("notaVenta").value.trim() || null;
+    if (delivery()) {
+      const body = {cliente_id:Number(el("clienteVenta").value), zona_id:Number(el("zonaDelivery").value),
+        telefono:el("telefonoDelivery").value.trim(), direccion:el("direccionDelivery").value.trim(),
+        referencia:el("referenciaDelivery").value.trim() || null, notas:nota, pago:el("pagoDelivery").value,
+        items:carrito.map(({producto,datos})=>({producto_id:producto.id_producto,...datos}))};
+      if (session()?.rolClave === "dueno") body.tarifa=el("tarifaDelivery").value;
+      const resultado=await api(API+"/delivery/pedidos",{method:"POST",body,headers:{"Idempotency-Key":clavePara("delivery",body)}});
+      ultimaOperacion=null; carrito.length=0; el("notaVenta").value=""; pintarCarrito();
+      alertar("Pedido DEL-"+resultado.id+" creado por "+formatMoney(resultado.total)+". No contabilizado. Consulta la cola Delivery.");
+      return;
+    }
     const esCredito = credito();
     const ruta = esCredito ? "/ventas/credito" : "/ventas/contado";
     const body = esCredito
@@ -333,6 +360,38 @@
 
   el("buscarProducto").addEventListener("input", pintarProductos);
   el("tipoVenta").addEventListener("change", pintarModo);
+  async function cargarZonasDelivery() {
+    const r=await api(API+"/delivery/zonas");
+    zonasDelivery=r.data.filter(z=>z.activo);
+    llenarSelect("zonaDelivery",zonasDelivery,z=>z.nombre+" · "+formatMoney(z.tarifa),"Selecciona zona");
+    el("tarifaDelivery").value=zonasDelivery.find(z=>z.id===Number(el("zonaDelivery").value))?.tarifa ?? "";
+  }
+  el("modalidadVenta").addEventListener("change", async ()=>{
+    pintarCarrito();
+    if(delivery()) try {await cargarZonasDelivery(); pintarCarrito();} catch(e){alertar(e.message,true);}
+    else {el("buscarClienteDelivery").value=""; pintarClientes();}
+  });
+  el("zonaDelivery").addEventListener("change",()=>{
+    el("tarifaDelivery").value=zonasDelivery.find(z=>z.id===Number(el("zonaDelivery").value))?.tarifa ?? "";
+    pintarCarrito();
+  });
+  el("tarifaDelivery").addEventListener("input",pintarCarrito);
+  el("buscarClienteDelivery").addEventListener("input",()=>{
+    const q=buscar(el("buscarClienteDelivery").value);
+    llenarSelect("clienteVenta",clientes.filter(c=>c.activo && buscar(c.nombre+" "+(c.telefono||"")).includes(q)).map(c=>({id:c.idCliente,...c})),c=>c.nombre,"Selecciona cliente");
+    pintarModo();
+  });
+  el("clienteVenta").addEventListener("change",()=>{
+    if(!delivery()) return;
+    const c=clientes.find(c=>c.idCliente===Number(el("clienteVenta").value));
+    el("telefonoDelivery").value=c?.telefono||""; el("direccionDelivery").value=c?.direccion||"";
+  });
+  el("crearClienteDelivery").addEventListener("click",async()=>{
+    const nombre=prompt("Nombre del nuevo cliente"); if(!nombre?.trim())return;
+    try {const c=await api(API+"/clientes",{method:"POST",body:{nombre:nombre.trim()}});
+      await cargar(); el("clienteVenta").value=c.idCliente; pintarModo(); }
+    catch(e){alertar(e.message,true);}
+  });
   el("clienteVenta").addEventListener("change", pintarModo);
   el("clienteAbono").addEventListener("change", pintarModo);
   el("agregarProducto").addEventListener("submit", async (evento) => {
