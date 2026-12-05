@@ -298,9 +298,13 @@
                 <option value="dueno">Propietario</option>
               </select>
             </div>
-            <div class="field full">
-              <label id="passwordLabel" class="required" for="userPassword"
-                >Contraseña temporal</label
+            <label class="active-check full" id="changePasswordOption" hidden>
+              <input type="checkbox" id="changeUserPassword" aria-controls="userPasswordField" />
+              <span><strong>Cambiar contraseña</strong><small>Activa esta opción para asignar una nueva clave.</small></span>
+            </label>
+            <div class="field full" id="userPasswordField">
+              <label class="required" for="userPassword"
+                >Contraseña</label
               >
               <div class="password-field">
                 <input
@@ -308,6 +312,7 @@
                   type="password"
                   minlength="6"
                   autocomplete="new-password"
+                  aria-describedby="passwordHint"
                   placeholder="Mínimo 6 caracteres"
                   required
                 /><button
@@ -329,7 +334,7 @@
                 </button>
               </div>
               <small id="passwordHint"
-                >Mínimo 6 caracteres. Al editar, déjala vacía para no cambiarla.</small
+                >Mínimo 6 caracteres.</small
               >
             </div>
             <label class="active-check full"

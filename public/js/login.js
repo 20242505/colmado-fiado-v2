@@ -10,8 +10,7 @@
   const alertBox = document.getElementById("loginAlert");
   const alertText = document.getElementById("loginAlertText");
   const submit = form.querySelector('button[type="submit"]');
-  const rememberKey = "colmado_usuario";
-  const { roles, guardar } = ColmadoPerfiles;
+  const { roles, guardar, claveRecordada } = ColmadoPerfiles;
 
   const showError = (message) => {
     alertText.textContent = message;
@@ -19,7 +18,7 @@
   };
 
   try {
-    username.value = localStorage.getItem(rememberKey) || "";
+    username.value = localStorage.getItem(claveRecordada) || "";
     remember.checked = username.value !== "";
   } catch {
     remember.disabled = true;
@@ -63,8 +62,8 @@
       guardar(data);
 
       if (!remember.disabled) {
-        if (remember.checked) localStorage.setItem(rememberKey, data.nombre_usuario);
-        else localStorage.removeItem(rememberKey);
+        if (remember.checked) localStorage.setItem(claveRecordada, data.nombre_usuario);
+        else localStorage.removeItem(claveRecordada);
       }
       window.location.assign(roles[data.rol]?.inicio || "login.html");
     } catch {

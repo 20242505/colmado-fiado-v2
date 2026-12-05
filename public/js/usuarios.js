@@ -4,7 +4,7 @@
 
   const { API, api, session, formatDate, initials, setModal, toast } = ColmadoUI;
   const el = (id) => document.getElementById(id);
-  const { roles } = ColmadoPerfiles;
+  const { roles, guardar } = ColmadoPerfiles;
   let users = [];
   const yo = session();
 
@@ -96,11 +96,19 @@
     el("userName").value = user?.usuario ?? "";
     el("userRole").value = user?.rol ?? "empleado";
     el("userActive").checked = user?.activo ?? true;
-    el("userPassword").type = "password";
-    el("userPassword").required = !user;
-    el("showUserPassword").setAttribute("aria-label", "Mostrar contraseña");
-    el("passwordLabel").classList.toggle("required", !user);
+    el("changePasswordOption").hidden = !user;
+    setPasswordField(!user);
     setModal(el("userModal"), true);
+  }
+
+  function setPasswordField(enabled) {
+    const input = el("userPassword");
+    input.value = "";
+    input.type = "password";
+    input.disabled = !enabled;
+    input.required = enabled;
+    el("userPasswordField").hidden = !enabled;
+    el("showUserPassword").setAttribute("aria-label", "Mostrar contraseña");
   }
 
   function removesLastOwner(user, changes) {
@@ -158,6 +166,10 @@
   el("userSearch").addEventListener("input", render);
   el("roleFilter").addEventListener("change", render);
   el("statusFilter").addEventListener("change", render);
+  el("changeUserPassword").addEventListener("change", (event) => {
+    setPasswordField(event.currentTarget.checked);
+    if (event.currentTarget.checked) el("userPassword").focus();
+  });
   el("showUserPassword").addEventListener("click", (event) => {
     const input = el("userPassword");
     const visible = input.type === "password";
@@ -177,7 +189,7 @@
       rol: el("userRole").value,
       activo: el("userActive").checked,
     };
-    const clave = el("userPassword").value;
+    const cambiaClave = !user || el("changeUserPassword").checked;
     if (!changes.nombre || !changes.usuario) {
       toast("Completa los campos", "Indica el nombre y el usuario.", "error");
       return;
@@ -195,14 +207,16 @@
       nombre_usuario: changes.usuario,
       rol: changes.rol,
     };
+    if (cambiaClave) body.clave = el("userPassword").value;
+    let perfil;
     try {
       if (user) {
-        await api(`${API}/usuarios/${id}`, {
+        perfil = await api(`${API}/usuarios/${id}`, {
           method: "PUT",
-          body: { ...body, activo: changes.activo, clave: clave || null },
+          body: { ...body, activo: changes.activo },
         });
       } else {
-        await api(`${API}/usuarios`, { method: "POST", body: { ...body, clave } });
+        perfil = await api(`${API}/usuarios`, { method: "POST", body });
       }
     } catch (error) {
       // Repetido, clave corta, no eres dueño... el mensaje viene del servicio.
@@ -211,10 +225,11 @@
     }
 
     el("userPassword").value = "";
+    if (perfil.id_usuario === yo?.id_usuario && perfil.activo) guardar(perfil);
     setModal(el("userModal"), false);
     await load();
     if (id) restoreRowFocus(id, ".edit-user");
-    toast("Usuario guardado", `${changes.nombre} ya puede iniciar sesión con su usuario.`);
+    toast("Usuario guardado", `El nombre para iniciar sesión es «${perfil.nombre_usuario}».`);
   });
 
   const tabs = [el("usersTab"), el("permissionsTab")];
