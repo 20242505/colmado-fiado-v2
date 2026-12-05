@@ -3,11 +3,7 @@
   "use strict";
 
   const formatMoney = (value) =>
-    new Intl.NumberFormat("es-DO", {
-      style: "currency",
-      currency: "DOP",
-      minimumFractionDigits: 2,
-    }).format(Number(value) || 0);
+    `RD$ ${new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0)}`;
 
   const timeZone = "America/Santo_Domingo";
   const formatDate = (

@@ -62,15 +62,15 @@
             <div class="kpi-grid" style="margin-bottom: 16px">
               <article class="kpi-card" id="sbox">
                 <span class="kpi-label">Saldo pendiente</span>
-                <p class="kpi-value" id="saldo">RD$0.00</p>
+                <p class="kpi-value" id="saldo">RD$ 0.00</p>
               </article>
               <article class="kpi-card">
                 <span class="kpi-label">Límite de crédito</span>
-                <p class="kpi-value" id="lim">RD$0.00</p>
+                <p class="kpi-value" id="lim">RD$ 0.00</p>
               </article>
               <article class="kpi-card">
                 <span class="kpi-label">Crédito disponible</span>
-                <p class="kpi-value" id="disp">RD$0.00</p>
+                <p class="kpi-value" id="disp">RD$ 0.00</p>
               </article>
             </div>
             <section class="card">
@@ -98,7 +98,7 @@
     <script>
       const { API, api: llamar } = ColmadoUI;
       const $ = (s) => document.querySelector(s);
-      const rd = (n) => new Intl.NumberFormat("es-DO", { style: "currency", currency: "DOP" }).format(n ?? 0);
+      const rd = (n) => ColmadoUI.formatMoney(n ?? 0);
       const esc = (s) =>
         String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
       function aviso(t, err) {
