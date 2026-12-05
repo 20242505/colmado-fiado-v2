@@ -121,6 +121,7 @@
     ["Negocio", [["panel.html", "Resumen", "▦", ["dueno"]]]],
     ["Operación", [
       ["venta_caja.html", "Punto de venta", "▤", ["dueno", "empleado"]],
+      ["delivery.html", "Delivery · Demo", "↗", ["dueno", "empleado"]],
       ["historial.html", "Historial de ventas", "≡", ["dueno", "empleado"]],
       ["clientes.html", "Clientes", "○", ["dueno", "empleado"]],
       ["estado_cuenta.html", "Cuentas por cobrar", "◷", ["dueno", "empleado"]],
